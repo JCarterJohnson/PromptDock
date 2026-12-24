@@ -30,7 +30,7 @@ The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, Swif
 4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
 5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
 
-Set CUEBIT_RESEND_API_KEY as an encrypted Worker secret using a sending-only key for cuebit.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
+Store both Resend keys as encrypted Worker secrets. Use a sending-only key for getcuebit.com in CUEBIT_INVITE_KEY for invitations from invites@getcuebit.com. Keep CUEBIT_RESEND_API_KEY scoped to cuebit.topoviz.org for privacy requests. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
 
 The current deployment uses Cloudflare Workers and D1. Spaceship holds the getcuebit.com registration. Cloudflare manages its DNS and DNSSEC. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 
