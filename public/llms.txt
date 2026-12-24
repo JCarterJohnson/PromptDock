@@ -10,3 +10,13 @@
 - [Community](https://getcuebit.com/community): Public submissions.
 - [Privacy](https://getcuebit.com/privacy): What syncs and what stays on device.
 - [Source](https://github.com/JCarterJohnson/PromptDock): Web, Mac and extension code.
+
+## Practical guides
+
+- [Prompt storage](https://getcuebit.com/prompt-storage)
+- [Mac menu bar](https://getcuebit.com/mac-prompt-manager)
+- [Browser extension](https://getcuebit.com/chrome-prompt-extension)
+- [Local suggestions](https://getcuebit.com/automatic-prompt-suggestions)
+- [Using ChatGPT and Claude](https://getcuebit.com/save-prompts-chatgpt-claude)
+- [Comparing prompt managers and text expanders](https://getcuebit.com/prompt-manager-comparison)
+- [Public templates and guides sitemap](https://getcuebit.com/sitemap.xml)

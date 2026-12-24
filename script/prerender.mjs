@@ -1,3 +1,6 @@
+import { prompts } from "../src/catalog.js";
+import { guides } from "../src/guides.js";
+import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createElement } from "react";
@@ -11,7 +14,7 @@ await build({
   loader: { ".css": "empty" },
   outfile: "build/site.mjs",
 });
-const { Cover, Guide, Directory, Downloads } =
+const { Resource, Cover, Guide, Directory, Downloads } =
   await import("../build/site.mjs");
 const base = "https://getcuebit.com";
 const shell = readFileSync("dist/index.html", "utf8");
@@ -22,7 +25,15 @@ writeFileSync(
     '<meta name="robots" content="noindex,nofollow"><title>',
   ),
 );
+mkdirSync("dist/prompts", { recursive: true });
 const pages = [
+  ...[...prompts, ...guides].map((p) => [
+    p.path,
+    Resource,
+    p.title + (p.share ? " – AI Prompt" : "") + " | Cuebit",
+    p.description,
+    p,
+  ]),
   [
     "/",
     Cover,
@@ -54,7 +65,7 @@ const pages = [
     "How Cuebit handles private prompts, account data, local suggestions, sharing and deletion.",
   ],
 ];
-for (const [path, component, title, description] of pages) {
+for (const [path, component, title, description, page] of pages) {
   const url = base + path;
   const file = "dist/" + (path === "/" ? "index" : path.slice(1)) + ".html";
   const markup = component
@@ -62,7 +73,7 @@ for (const [path, component, title, description] of pages) {
         '<div id="root"></div>',
         () =>
           '<div id="root">' +
-          renderToString(createElement(component)) +
+          renderToString(createElement(component, { page })) +
           "</div>",
       )
     : readFileSync(file, "utf8");
@@ -72,6 +83,21 @@ for (const [path, component, title, description] of pages) {
     name: path === "/" ? "Cuebit" : title,
     description,
     url,
+    ...(page?.share
+      ? {
+          mainEntity: {
+            "@type": "CreativeWork",
+            name: page.title,
+            text: page.body,
+            genre: page.category,
+            author: {
+              "@type": "Organization",
+              name: "Cuebit",
+              url: base + "/",
+            },
+          },
+        }
+      : {}),
     image: base + "/preview.jpg",
     ...(path === "/"
       ? {

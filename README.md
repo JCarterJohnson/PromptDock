@@ -8,6 +8,12 @@ Cuebit is an AI prompt manager. Save a prompt once, then find it on the web, in 
 
 **Anyone can [sign up with Google](https://getcuebit.com/library).** Each account gets its own private library. Try the [homepage demo](https://getcuebit.com/) or browse Community without signing in.
 
+## Explore public examples
+
+[Browse the community](https://getcuebit.com/community) or try a [meeting action list](https://getcuebit.com/prompts/meeting-action-items), [practice quiz](https://getcuebit.com/prompts/practice-quiz) or [code review](https://getcuebit.com/prompts/review-code-change). Each Cuebit template includes a fictional example and a local preview. Copy the template into a new private prompt to keep it.
+
+[Organize prompts](https://getcuebit.com/prompt-storage) · [Mac](https://getcuebit.com/mac-prompt-manager) · [Chrome and Comet](https://getcuebit.com/chrome-prompt-extension) · [Suggestions](https://getcuebit.com/automatic-prompt-suggestions) · [ChatGPT and Claude](https://getcuebit.com/save-prompts-chatgpt-claude) · [Compare tools](https://getcuebit.com/prompt-manager-comparison)
+
 ## Save your first prompt
 
 1. Open [My library](https://getcuebit.com/library) and sign in with your Google account.

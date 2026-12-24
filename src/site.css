@@ -561,3 +561,38 @@
 .guide button {
   color: #c1aaff;
 }
+.guideLinks {
+  display: grid;
+  gap: 14px;
+  margin: 48px 0;
+}
+.guideLinks a {
+  justify-content: space-between;
+  border-bottom: 1px solid #333336;
+  padding-bottom: 14px;
+}
+.guideLinks svg {
+  flex: none;
+}
+.template textarea {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  background: #212124;
+  color: inherit;
+  border: 1px solid #55535a;
+  border-radius: 8px;
+}
+.template small {
+  color: var(--muted);
+}
+.template .previewText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.template .rating {
+  font-size: 16px;
+}

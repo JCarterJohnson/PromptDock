@@ -1,3 +1,5 @@
+import { prompts } from "./catalog.js";
+import { guides } from "./guides.js";
 import React, { useState, useEffect } from "react";
 import {
   Box,
@@ -327,6 +329,7 @@ export function Cover() {
           </a>
         </p>
       </section>
+      <GuideLinks />
     </Site>
   );
 }
@@ -398,7 +401,7 @@ export function Directory({ api }) {
     ),
     [q, search] = useState(""),
     [offset, page] = useState(0),
-    [data, set] = useState(),
+    [data, set] = useState({ items: prompts }),
     [error, fail] = useState("");
   useEffect(() => {
     const view = new URLSearchParams();
@@ -531,13 +534,19 @@ export function Directory({ api }) {
             <a
               className="listing"
               key={p.share}
-              href={"/?share=" + encodeURIComponent(p.share)}
+              href={
+                prompts.find((item) => item.share === p.share)?.path ||
+                "/?share=" + encodeURIComponent(p.share)
+              }
             >
               <small>{offset + i + 1}</small>
               <div>
-                <small>{p.category}</small>
+                <small>
+                  {p.category}
+                  {p.share.startsWith("cuebit-") ? " · Cuebit" : ""}
+                </small>
                 <h2>{p.title}</h2>
-                <p>{p.excerpt}</p>
+                <p>{p.description || p.excerpt}</p>
               </div>
               <Score p={p} />
               <ArrowUpRight />
@@ -673,18 +682,19 @@ export function Guide() {
         </p>
         <h2>How to reuse a prompt in ChatGPT and Claude</h2>
         <p>
-          Save the meeting summary template above in your <a href="/library">library</a>.
-          Fill in the notes field with the Friday launch example, check the
-          preview and copy the completed prompt. Paste it into a new chat in
-          each app. Compare how each answer handles Maya’s missing deadline.
-          Next week, replace the notes and keep the same instructions.
+          Save the meeting summary template above in your{" "}
+          <a href="/library">library</a>. Fill in the notes field with the
+          Friday launch example, check the preview and copy the completed
+          prompt. Paste it into a new chat in each app. Compare how each answer
+          handles Maya’s missing deadline. Next week, replace the notes and keep
+          the same instructions.
         </p>
         <p>
           To find the template without leaving a chat,{" "}
-          <a href="/downloads">pair the browser extension or Mac app</a>.
-          Search for “Meeting summary” in the side panel or Mac menu bar.
-          On supported sites, you can also click the glowing cube above your
-          draft to see suggested prompts.
+          <a href="/downloads">pair the browser extension or Mac app</a>. Search
+          for “Meeting summary” in the side panel or Mac menu bar. On supported
+          sites, you can also click the glowing cube above your draft to see
+          suggested prompts.
         </p>
         <h2>Who can see my prompts?</h2>
         <p>
@@ -697,6 +707,7 @@ export function Guide() {
           library. You can also <a href="/">try the demo</a> or{" "}
           <a href="/community">browse community prompts</a>.
         </p>
+        <GuideLinks />
       </article>
     </Site>
   );
@@ -718,5 +729,137 @@ function CopyExample({ body }) {
       <Copy />
       {label}
     </button>
+  );
+}
+
+function GuideLinks({ current }) {
+  return (
+    <div className="guideLinks">
+      <h2>More ways to use Cuebit</h2>
+      {guides
+        .filter((g) => g !== current)
+        .map((g) => (
+          <a key={g.path} href={g.path}>
+            {g.title} <ArrowRight />
+          </a>
+        ))}
+    </div>
+  );
+}
+export function Resource({ page, api }) {
+  const [input, change] = useState("");
+  const [rating, setRating] = useState();
+  const template = prompts.find((p) => p.slug === page.slug);
+  useEffect(() => {
+    if (page.share)
+      api("public?id=" + page.share)
+        .then(setRating)
+        .catch(() => setRating(null));
+  }, [page]);
+  if (page.sections)
+    return (
+      <Site>
+        <article className="guide">
+          <a href="/prompt-library">Prompt guide</a>
+          <h1>{page.title}</h1>
+          <p>{page.description}</p>
+          {page.sections.map(([heading, text], i) => (
+            <React.Fragment key={heading}>
+              <h2>{heading}</h2>
+              <p>{text}</p>
+              {i === 1 && page.path === "/prompt-manager-comparison" && (
+                <p>
+                  Product references ·{" "}
+                  <a href="https://www.raycast.com/core-features/snippets">
+                    Raycast Snippets
+                  </a>{" "}
+                  and <a href="https://blaze.today/">Text Blaze</a>
+                </p>
+              )}
+            </React.Fragment>
+          ))}
+          <section>
+            <small>Try the template</small>
+            <h3>
+              <a href={template.path}>
+                {template.title} <ArrowRight />
+              </a>
+            </h3>
+            <p>{template.description}</p>
+            <CopyExample body={template.body} />
+          </section>
+          <p>
+            <a href="/downloads">Set up Cuebit</a> ·{" "}
+            <a href="/community">Explore all prompts</a>
+          </p>
+          <GuideLinks current={page} />
+        </article>
+      </Site>
+    );
+  const variable = page.body.match(/{{(.+?)}}/)[1];
+  const filled = input.trim()
+    ? page.body.replace("{{" + variable + "}}", () => input)
+    : page.body;
+  return (
+    <Site>
+      <article className="guide template">
+        <a href="/community">Community</a> · {page.category} · By Cuebit
+        <h1>{page.title}</h1>
+        <p>{page.description}</p>
+        <section>
+          <h2>Prompt template</h2>
+          <p>{page.body}</p>
+          <CopyExample body={page.body} />
+        </section>
+        <h2>Try an example</h2>
+        <p>{page.example}</p>
+        <button onClick={() => change(page.example)}>
+          Use this example <ArrowRight />
+        </button>
+        <p>
+          <strong>What to look for</strong> · {page.result}
+        </p>
+        <label>
+          Enter your {variable}
+          <textarea
+            rows="4"
+            value={input}
+            onChange={(e) => change(e.target.value)}
+          />
+        </label>
+        <small>
+          This preview runs in your browser. Cuebit doesn’t send your input to a
+          model.
+        </small>
+        {input.trim() && (
+          <section>
+            <h3>Preview</h3>
+            <p className="previewText">{filled}</p>
+            <CopyExample key={filled} body={filled} />
+          </section>
+        )}
+        <p>
+          To save the reusable version, copy the template and choose New prompt
+          in <a href="/library">your private library</a>.
+        </p>
+        {rating && (
+          <Rating p={rating} id={page.share} api={api} set={setRating} />
+        )}
+        {rating === null && <p>Ratings are temporarily unavailable.</p>}
+        <div className="guideLinks">
+          <h2>Related prompts</h2>
+          {prompts
+            .filter((p) => p.category === page.category && p !== page)
+            .map((p) => (
+              <a key={p.path} href={p.path}>
+                {p.title} <ArrowRight />
+              </a>
+            ))}
+          <a href="/prompt-library">
+            Build a prompt library <ArrowRight />
+          </a>
+        </div>
+      </article>
+    </Site>
   );
 }

@@ -1,3 +1,13 @@
+import { prompts } from "../src/catalog.js";
+const editorial = JSON.stringify(
+  prompts.map((p, i) => ({
+    share: p.share,
+    title: p.title,
+    community: p.category,
+    messages: [{ role: "user", content: p.body }],
+    listedAt: Date.UTC(2026, 11, 24, 21) - i,
+  })),
+);
 const week = 7 * 86400000;
 const rankings = {
   trending: "recent DESC, recent_score DESC, listed DESC",
@@ -7,11 +17,17 @@ const rankings = {
 const stats = `count(v.id) votes, avg(case when v.id is not null then r.stars end) average,
   count(case when v.id is not null and r.rated_at>=?1 then 1 end) recent,
   avg(case when v.id is not null and r.rated_at>=?1 then r.stars end) recent_score`;
-const tables = `from account_prompts p join accounts a on p.account_id=a.id and a.role!='suspended'
-  left join community_ratings r on r.share=p.share
-  left join accounts v on v.id=r.voter and v.role!='suspended'`;
+// Keep member eligibility separate from the built-in collection.
 const listed =
   "p.share is not null and json_extract(p.data,'$.community') is not null and json_extract(p.data,'$.listedAt')>0";
+const collection = (binding, condition) => `with collection as (
+ select p.share,p.data,p.account_id from account_prompts p
+ join accounts a on p.account_id=a.id and a.role!='suspended' where ${condition}
+ union all select json_extract(value,'$.share'), value, null from json_each(${binding})
+)`;
+const tables = `from collection p
+ left join community_ratings r on r.share=p.share
+ left join accounts v on v.id=r.voter and v.role!='suspended'`;
 export async function browse(sql, params) {
   const order =
     rankings[
@@ -23,27 +39,29 @@ export async function browse(sql, params) {
     q = (params.get("q") || "").trim();
   const offset = Math.max(0, parseInt(params.get("offset")) || 0);
   const rows = await sql(
-    `select p.share, json_extract(p.data,'$.title') title,
+    `${collection("?5", listed)} select p.share, json_extract(p.data,'$.title') title,
   substr(json_extract(p.data,'$.messages[0].content'),1,180) excerpt,
   json_extract(p.data,'$.community') category,json_extract(p.data,'$.listedAt') listed,
   ${stats} ${tables}
-  where ${listed} and (?2='' or json_extract(p.data,'$.community')=?2)
+  where (?2='' or json_extract(p.data,'$.community')=?2)
   and instr(lower(json_extract(p.data,'$.title')||' '||json_extract(p.data,'$.messages')),lower(?3))>0
   group by p.share order by ${order},p.share limit 31 offset ?4`,
     Date.now() - week,
     category,
     q,
     offset,
+    editorial,
   ).all();
   return { items: rows.results.slice(0, 30), more: rows.results.length > 30 };
 }
 export async function publicPrompt(sql, id, account) {
   const row = await sql(
-    `select p.data, p.account_id=?2 mine, max(case when r.voter=?2 then r.stars end) rating,${stats}
+    `${collection("?4", "p.share=?3")} select p.data, p.account_id=?2 mine, max(case when r.voter=?2 then r.stars end) rating,${stats}
  ${tables} where p.share=?3 group by p.share`,
     Date.now() - week,
     account || "",
     id,
+    editorial,
   ).first();
   if (!row) return null;
   const { title, messages, community, listedAt } = JSON.parse(row.data);
@@ -70,6 +88,16 @@ export async function rate(sql, id, account, stars) {
     typeof id !== "string"
   )
     return false;
+  if (prompts.some((p) => p.share === id)) {
+    await sql(
+      "insert into community_ratings(share,voter,stars,rated_at) values(?,?,?,?) on conflict(share,voter) do update set stars=excluded.stars",
+      id,
+      account,
+      stars,
+      Date.now(),
+    ).run();
+    return true;
+  }
   const write = await sql(
     `insert into community_ratings(share,voter,stars,rated_at)
  select p.share,?,?,? from account_prompts p join accounts a on p.account_id=a.id
