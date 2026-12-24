@@ -808,7 +808,7 @@ export function Resource({ page, api }) {
         <p>{page.description}</p>
         <section>
           <h2>Prompt template</h2>
-          <p>{page.body}</p>
+          <p className="previewText">{page.body}</p>
           <CopyExample body={page.body} />
         </section>
         <h2>Try an example</h2>
