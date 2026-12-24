@@ -66,3 +66,16 @@ section {
   max-height: 380px;
   overflow: auto;
 }
+
+.brand {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  letter-spacing: -.025em;
+}
+.brand::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  background: url("icons/48.png") center / contain no-repeat;
+}

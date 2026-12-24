@@ -34,7 +34,7 @@ async function start() {
       return list();
     }
   } catch {}
-  el("h3", "Connect PromptDock");
+  el("h3", "Connect PromptDock").className = "brand";
   el("button", "Open PromptDock ↗", () => chrome.tabs.create({ url: origin }));
   el(
     "p",
@@ -58,7 +58,7 @@ async function start() {
 function list() {
   main.replaceChildren();
   const row = el("header");
-  el("strong", "PromptDock", null, row);
+  el("strong", "PromptDock", null, row).className = "brand";
   el("button", "Library ↗", () => chrome.tabs.create({ url: origin }), row);
   el(
     "button",

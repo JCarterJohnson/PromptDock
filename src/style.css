@@ -134,7 +134,7 @@ aside svg,
 .empty > svg {
   color: var(--blue);
 }
-aside h2 svg {
+aside h2 img {
   width: 1.6em;
   height: 1.6em;
 }
@@ -543,7 +543,7 @@ main.signin {
   flex: none;
   font-size: 2rem;
 }
-.signin > svg {
+.signin > img {
   color: var(--blue);
   width: 60px;
   height: 60px;

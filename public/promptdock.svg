@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+  <title>PromptDock</title>
+  <defs>
+    <linearGradient id="blue" x1=".2" y1="0" x2=".75" y2="1">
+      <stop stop-color="#26bdff"/><stop offset=".52" stop-color="#087afa"/><stop offset="1" stop-color="#2344df"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="url(#blue)"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="white" stroke-opacity=".22"/>
+  <g fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+    <path d="M13 41 32 51 51 41" opacity=".78"/>
+    <path d="M13 31 32 41 51 31"/>
+    <path d="M21 13 29 20 21 27M36 26H45" stroke-width="5.5"/>
+  </g>
+</svg>

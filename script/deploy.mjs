@@ -27,7 +27,12 @@ async function send(path, method, body, auth = token) {
 }
 const manifest = {},
   files = new Map();
-const mime = { html: "text/html", js: "text/javascript", css: "text/css" };
+const mime = {
+  html: "text/html",
+  js: "text/javascript",
+  css: "text/css",
+  svg: "image/svg+xml",
+};
 for (const entry of readdirSync("dist", {
   recursive: true,
   withFileTypes: true,

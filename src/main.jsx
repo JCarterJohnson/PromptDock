@@ -661,7 +661,7 @@ function SignIn({ client }) {
   }, [client]);
   return (
     <main className="signin">
-      <Layers />
+      <img src="/promptdock.svg" alt="" />
       <h1>PromptDock</h1>
       <p>
         {new URLSearchParams(location.search).get("invite") === "required"
@@ -743,7 +743,7 @@ function Invitations({ db }) {
       <h3>Invitations</h3>
       <p>
         Only invited Google accounts can join. Each person gets a private
-        library. Invite emails a sign-in link to the address you enter.
+        library. We’ll email a sign-in link to the address you enter.
       </p>
       <form
         className="row wrap"
@@ -1125,7 +1125,7 @@ function Workspace({ db, setDB }) {
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
         <h2>
-          <Layers />
+          <img src="/promptdock.svg" alt="" />
           PromptDock
         </h2>
         {pages.slice(0, 4).map((x, i) => row(x, icons[i]))}
