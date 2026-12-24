@@ -224,3 +224,19 @@ button:disabled {
   cursor: progress;
   opacity: 0.65;
 }
+
+.cubeSwitch {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.cubeSwitch input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+section h3 {
+  font-size: 13px;
+  color: var(--accent);
+  margin: 16px 8px 4px;
+}

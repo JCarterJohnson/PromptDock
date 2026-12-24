@@ -37,7 +37,14 @@ async function request(path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!r.ok) throw Error("Check your connection or pairing key.");
-  return r.json();
+  const data = await r.json();
+  if (
+    path === "prompts" ||
+    (path === "library" &&
+      JSON.stringify(data.prompts) !== JSON.stringify(db?.prompts))
+  )
+    chrome.runtime.sendMessage({ type: "cube:update" }).catch(() => {});
+  return data;
 }
 async function start() {
   main.replaceChildren();
@@ -112,8 +119,56 @@ function shell(name) {
     b.setAttribute("aria-pressed", String(name === label));
   }
 }
+let suggestions = [];
+async function readMatches() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const ids = tab
+    ? await chrome.tabs
+        .sendMessage(tab.id, { type: "cube:results" })
+        .catch(() => [])
+    : [];
+  updateMatches(ids || []);
+}
+function updateMatches(ids) {
+  suggestions = ids;
+  if (view === "Use")
+    main.querySelector("section")?.dispatchEvent(new Event("rerank"));
+}
+chrome.tabs.onActivated.addListener(() => readMatches());
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (!sender.tab || !["cube:changed", "cube:open"].includes(msg.type)) return;
+  chrome.tabs
+    .query({
+      active: true,
+      currentWindow: true,
+    })
+    .then(([current]) => {
+      if (current?.id !== sender.tab.id) return;
+      if (msg.type === "cube:open" && db) {
+        query = lib = "";
+        favorites = false;
+        list();
+        refresh();
+      }
+      readMatches();
+    });
+});
 function settings() {
   shell("Settings");
+  const label = el("label", "");
+  label.className = "cubeSwitch";
+  const toggle = el("input", "", null, label);
+  toggle.type = "checkbox";
+  el("span", "Show the suggestion cube on AI sites", null, label);
+  chrome.storage.local
+    .get("cube")
+    .then((v) => (toggle.checked = v.cube !== false));
+  toggle.onchange = () => chrome.storage.local.set({ cube: toggle.checked });
+  el(
+    "p",
+    "Matches are calculated on this device. Cuebit doesn’t send your draft to a server.",
+  );
+  el("button", "Reload extension", () => chrome.runtime.reload());
   el("h3", "Library connection");
   el("button", "Manage devices ↗", () =>
     chrome.tabs.create({ url: origin + "/library?devices=1" }),
@@ -226,6 +281,7 @@ document.addEventListener("visibilitychange", () => {
 });
 function list(focus = true) {
   shell("Use");
+  readMatches();
   const bar = el("div");
   bar.className = "search";
   const search = el("input", "", null, bar);
@@ -259,8 +315,17 @@ function list(focus = true) {
     query = search.value;
     render();
   };
+  results.addEventListener("rerank", render);
   function render() {
     results.replaceChildren();
+    const matches =
+      query || lib || favorites
+        ? []
+        : suggestions.filter((id) => db.prompts.some((p) => p.id === id));
+    const position = (p) =>
+      matches.includes(p.id) ? matches.indexOf(p.id) : 99;
+    if (matches.length) el("h3", "Suggested for this chat", null, results);
+    let rest = false;
     for (const p of db.prompts
       .filter(
         (p) =>
@@ -271,8 +336,14 @@ function list(focus = true) {
             .includes(query.toLowerCase()),
       )
       .sort(
-        (a, b) => (b.uses.at(-1) || b.updated) - (a.uses.at(-1) || a.updated),
+        (a, b) =>
+          position(a) - position(b) ||
+          (b.uses.at(-1) || b.updated) - (a.uses.at(-1) || a.updated),
       )) {
+      if (matches.length && !matches.includes(p.id) && !rest) {
+        el("h3", "All other prompts", null, results);
+        rest = true;
+      }
       const item = el(
         "button",
         (p.favorite ? "★ " : "") + p.title,

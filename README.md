@@ -22,6 +22,16 @@ Only the owner's signed-in web session can manage the list. The list shows email
 - **Chrome and Comet** — Focus a text box and open Cuebit from Extensions or **Option + Shift + P**. The toolbar and shortcut open the native side panel in Chrome 116+ and compatible Comet versions. Use searches and inserts prompts. Add saves private prompts. Settings manages pairing. Choose Insert into page or Copy. After switching tabs, invoke Cuebit on the destination tab to grant insertion access. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
 - **Sync** — The website refreshes when focused. The panel fetches on open and refreshes the Use list on focus or manual refresh. The Mac fetches on open and offers Refresh in its menu. Both clients can read prompts and record usage. Browser pairings can also append private prompts. Editing existing prompts and publishing require a Google web session.
 
+## Local prompt suggestions
+
+Cuebit 1.3 adds a cube above supported web chat composers. The Settings tab in the side panel has a switch for automatic suggestions. The approved host list is in extension/manifest.json. Reload existing chat tabs after installing. The cube runs in browser pages only.
+
+Cuebit uses your existing pairing to fetch the saved library on chat activation and after library updates. It keeps a word index in extension session storage. After a pause in typing, the content script passes normalized terms from the composer to the local extension worker. Drafts are never included in a network request by Cuebit. The chat site itself still controls its own editor.
+
+Matching requires at least two distinct terms. Title coverage, adjacent words, common synonyms and term rarity influence the top three results. This is a heuristic, particularly for non-English drafts. Click the cube to open the Use tab. Nothing is inserted or submitted automatically. Changes to a site's composer markup can require a selector update in extension/cube.js.
+
+For unpacked updates, replace files in place, use Settings → Reload extension in both browsers and reload existing chat pages. Keep the same installed folder to preserve the pairing.
+
 ## Publishing
 
 The homepage at / has a self-contained sample library. Open /library for the private workspace, /downloads for installation instructions and /community to explore public prompts.

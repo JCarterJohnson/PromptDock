@@ -1,4 +1,61 @@
-// Keep toolbar and _execute_action shortcut invocations tied to the active tab.
-chrome.action.onClicked.addListener((tab) => {
-  chrome.sidePanel.open({ windowId: tab.windowId });
+importScripts("matcher.js");
+chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+chrome.action.onClicked.addListener((tab) =>
+  chrome.sidePanel.open({ windowId: tab.windowId }),
+);
+// Refresh on chat activation, never in response to draft input.
+let loading;
+async function sync() {
+  const { key, cube = true } = await chrome.storage.local.get(["key", "cube"]);
+  if (!key || !cube) return false;
+  const { indexedAt = 0 } = await chrome.storage.session.get("indexedAt");
+  if (Date.now() - indexedAt < 60000) return true;
+  const res = await fetch(
+    "https://cuebit.iamjohncarter.workers.dev/api/library",
+    { headers: { Authorization: "Bearer " + key }, credentials: "omit" },
+  );
+  if (!res.ok) {
+    await chrome.storage.session.clear();
+    return false;
+  }
+  const { prompts } = await res.json();
+  if ((await chrome.storage.local.get("key")).key !== key) return false;
+  await chrome.storage.session.set({
+    index: CueMatch.index(prompts),
+    indexedAt: Date.now(),
+  });
+  return true;
+}
+async function notify() {
+  for (const tab of await chrome.tabs.query({}))
+    chrome.tabs.sendMessage(tab.id, { type: "cube:reset" }).catch(() => {});
+}
+chrome.storage.local.onChanged.addListener(async (changes) => {
+  if (!changes.key && !changes.cube) return;
+  await chrome.storage.session.clear();
+  notify();
+});
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.type === "cube:open" && sender.tab) {
+    chrome.sidePanel.open({ windowId: sender.tab.windowId }).then(
+      () => reply(true),
+      () => reply(false),
+    );
+    return true;
+  }
+  if (msg.type === "cube:update" && !sender.tab) {
+    chrome.storage.session.remove("indexedAt").then(notify);
+    return;
+  }
+  if (msg.type === "cube:sync") {
+    loading ??= sync().finally(() => (loading = null));
+    loading.then(reply, () => reply(false));
+    return true;
+  }
+  if (msg.type === "cube:match" && sender.tab) {
+    chrome.storage.session
+      .get("index")
+      .then(({ index }) => reply(index ? CueMatch.rank(index, msg.words) : []));
+    return true;
+  }
 });
