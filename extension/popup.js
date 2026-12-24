@@ -54,7 +54,9 @@ async function start() {
   }
   if (!key) loading.remove();
   el("h3", "Connect Cuebit").className = "brand";
-  el("button", "Open Cuebit ↗", () => chrome.tabs.create({ url: origin }));
+  el("button", "Open Cuebit ↗", () =>
+    chrome.tabs.create({ url: origin + "/library" }),
+  );
   el(
     "p",
     "In Cuebit Settings, choose Pair beside Chrome and paste the key here.",
@@ -79,7 +81,12 @@ function list() {
   main.replaceChildren();
   const row = el("header");
   el("strong", "Cuebit", null, row).className = "brand";
-  el("button", "Library ↗", () => chrome.tabs.create({ url: origin }), row);
+  el(
+    "button",
+    "Library ↗",
+    () => chrome.tabs.create({ url: origin + "/library" }),
+    row,
+  );
   el(
     "button",
     "Disconnect",

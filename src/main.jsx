@@ -32,6 +32,9 @@ import {
   Link,
 } from "lucide-react";
 import "./style.css";
+import { Site, Cover, Downloads, Directory, Rating } from "./Site";
+import { categories } from "./categories";
+import { Globe } from "lucide-react";
 const website = "https://cuebit.iamjohncarter.workers.dev";
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
@@ -327,7 +330,7 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
                 <button
                   type="button"
                   onClick={() => {
-                    patch(v);
+                    patch({ ...v, share: d.share, community: d.community });
                     toggle(false);
                   }}
                 >
@@ -478,17 +481,42 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
             onChange={(e) => patch({ notes: e.target.value })}
           />
         </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={!!d.share}
-            onChange={(e) => patch({ share: e.target.checked ? uid() : "" })}
-          />
-          Publish a read-only link
+        <label>
+          Visibility
+          <select
+            value={d.community ? "community" : d.share ? "link" : "private"}
+            onChange={(e) => {
+              const mode = e.target.value;
+              patch({
+                share: mode === "private" ? "" : d.share || uid(),
+                community: mode === "community" ? d.community || "Other" : "",
+              });
+            }}
+          >
+            <option value="private">Private</option>
+            <option value="link">Link only</option>
+            <option value="community">Community</option>
+          </select>
         </label>
+        {d.community && (
+          <label>
+            Category
+            <select
+              value={d.community}
+              onChange={(e) => patch({ community: e.target.value })}
+            >
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <small>
-          Anyone with the link can read the title and messages. Uncheck this
-          option and save to revoke the public link.
+          {d.community
+            ? "Anyone can find and copy the title and messages. Members can rate this prompt. Notes stay private."
+            : d.share
+              ? "Anyone with the link can read the title and messages. This prompt stays out of Community."
+              : "Only you can read this prompt. Saving as private revokes any existing link."}
         </small>
         <footer>
           <button type="button" onClick={close}>
@@ -673,19 +701,19 @@ function SignIn({ client }) {
     return () => script.remove();
   }, [client]);
   return (
-    <main className="signin">
+    <div className="signin">
       <img src="/cuebit.svg" alt="" />
       <h1>Cuebit</h1>
       <p>
         {new URLSearchParams(location.search).get("invite") === "required"
           ? "Access is by invitation. Choose the Google account that was invited or ask the owner for access."
-          : "Sign in to your private prompt library."}
+          : "Sign in with your invited Google account."}
       </p>
       <div ref={ref} />
       {error && (
         <button onClick={() => location.reload()}>Retry Google sign-in</button>
       )}
-    </main>
+    </div>
   );
 }
 function Invitations({ db }) {
@@ -792,7 +820,7 @@ function Invitations({ db }) {
         const message =
           "You’re invited to Cuebit. Open " +
           website +
-          "/ and sign in with " +
+          "/library and sign in with " +
           email +
           " using Google to start your private prompt library.";
         return (
@@ -850,6 +878,13 @@ function Invitations({ db }) {
   );
 }
 function Devices({ db, refresh }) {
+  const heading = useRef();
+  effect(() => {
+    if (new URLSearchParams(location.search).has("devices")) {
+      heading.current.scrollIntoView();
+      history.replaceState(null, "", "/library");
+    }
+  }, []);
   const [key, set] = state(null),
     [connecting, connect] = state("");
   async function change(device, action) {
@@ -867,7 +902,7 @@ function Devices({ db, refresh }) {
   }
   return (
     <>
-      <h3>Downloads &amp; devices</h3>
+      <h3 ref={heading}>Downloads &amp; devices</h3>
       <p>
         Download and install, then choose Pair to connect your private library.
       </p>
@@ -932,6 +967,18 @@ function Devices({ db, refresh }) {
   );
 }
 function App() {
+  const query = new URLSearchParams(location.search);
+  if (
+    query.get("share") ||
+    location.pathname === "/library" ||
+    query.has("invite")
+  )
+    return <LibraryApp />;
+  if (location.pathname === "/community") return <Directory api={api} />;
+  if (location.pathname === "/downloads") return <Downloads />;
+  return <Cover />;
+}
+function LibraryApp() {
   const [db, setDB] = state(),
     [error, fail] = state("");
   const share = new URLSearchParams(location.search).get("share");
@@ -941,6 +988,28 @@ function App() {
         const data = await api(
           share ? "public?id=" + encodeURIComponent(share) : "library",
         );
+        if (!share) {
+          const query = new URLSearchParams(location.search);
+          const dest = query.get("return")
+            ? "/?share=" + encodeURIComponent(query.get("return"))
+            : query.has("devices")
+              ? "/library?devices=1"
+              : "";
+          if (data.login) {
+            if (dest) sessionStorage.setItem("cuebitNext", dest);
+          } else {
+            const next = dest || sessionStorage.getItem("cuebitNext");
+            sessionStorage.removeItem("cuebitNext");
+            if (
+              next &&
+              (next.startsWith("/?share=") || next === "/library?devices=1") &&
+              next !== location.pathname + location.search
+            ) {
+              location.replace(next);
+              return;
+            }
+          }
+        }
         setDB((old) =>
           old?.account === data.account && old?.rev > data.rev ? old : data,
         );
@@ -955,9 +1024,11 @@ function App() {
   }, [share]);
   if (error)
     return (
-      <main>
-        {error} <button onClick={() => location.reload()}>Reload</button>
-      </main>
+      <Site>
+        <div className="directory">
+          {error} <button onClick={() => location.reload()}>Reload</button>
+        </div>
+      </Site>
     );
   if (!db)
     return (
@@ -970,16 +1041,20 @@ function App() {
     );
   if (share)
     return (
-      <main className="public">
-        <a className="brand" href="/">
-          <img width="32" alt="" src="/cuebit.svg" />
-          Cuebit
-        </a>
-        <h1>{db.title}</h1>
-        <Reader p={db} />
-      </main>
+      <Site>
+        <div className="public">
+          <h1>{db.title}</h1>
+          {db.category && <Rating p={db} id={share} api={api} set={setDB} />}
+          <Reader p={db} />
+        </div>
+      </Site>
     );
-  if (db.login) return <SignIn client={db.client} />;
+  if (db.login)
+    return (
+      <Site>
+        <SignIn client={db.client} />
+      </Site>
+    );
   return <Workspace key={db.account} db={db} setDB={setDB} />;
 }
 function PromptBrowser({
@@ -1030,7 +1105,9 @@ function PromptBrowser({
           <h2>{current.title}</h2>
           <small>
             {[
-              current.share && "Published",
+              current.community
+                ? "Community · " + current.community
+                : current.share && "Link only",
               ...[current.platform, current.model, ...current.tags].map(name),
               date(current.updated),
             ]
@@ -1059,7 +1136,11 @@ function PromptBrowser({
   );
 }
 function Workspace({ db, setDB }) {
-  const [page, go] = state("Overview"),
+  const [page, go] = state(
+      new URLSearchParams(location.search).has("devices")
+        ? "Settings"
+        : "Overview",
+    ),
     [q, setQ] = state(""),
     [tab, setTab] = state("Recently used"),
     [drawer, show] = state(false),
@@ -1121,7 +1202,16 @@ function Workspace({ db, setDB }) {
     const old = list.find((p) => p.id === d.id);
     let history = [];
     if (old) {
-      const { history: prior, uses, share, favorite, id, ...version } = old;
+      const {
+        history: prior,
+        uses,
+        share,
+        community,
+        listedAt,
+        favorite,
+        id,
+        ...version
+      } = old;
       history = [version, ...prior];
     }
     const next = {
@@ -1165,6 +1255,7 @@ function Workspace({ db, setDB }) {
           id: uid(),
           messages,
           share: "",
+          community: "",
           updated: now(),
           created: p.created || now(),
         };
@@ -1253,10 +1344,16 @@ function Workspace({ db, setDB }) {
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
         <h2>
-          <img src="/cuebit.svg" alt="" />
-          Cuebit
+          <a className="homeBrand" href="/">
+            <img src="/cuebit.svg" alt="" />
+            Cuebit
+          </a>
         </h2>
         {pages.slice(0, 4).map((x, i) => row(x, icons[i]))}
+        <a className="communityLink" href="/community">
+          <Globe />
+          Community
+        </a>
         <div className="row sub">
           Libraries
           <Button
@@ -1474,7 +1571,11 @@ function Workspace({ db, setDB }) {
                     />
                   </div>
                   <small>
-                    {p.share ? "Published · " : ""}
+                    {p.community
+                      ? "Community · "
+                      : p.share
+                        ? "Link only · "
+                        : ""}
                     {date(recent ? p.uses.at(-1) : p.updated)}
                   </small>
                   <p className="excerpt" onClick={() => setEdit(p)}>

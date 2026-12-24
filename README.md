@@ -24,7 +24,13 @@ Only the owner's signed-in web session can manage the list. The list shows email
 
 ## Publishing
 
-Check **Publish a read-only link** and save. Open Published and choose **Copy public link**. Anyone holding that URL can view the current title and messages and fill variables without signing in. Check those fields for private material first. Notes, history, tags and usage stay private. There is no public directory. Uncheck the box and save to revoke the URL. Copies and exported HTML files already shared cannot be revoked.
+The homepage at / has a self-contained sample library. Open /library for the private workspace, /downloads for installation instructions and /community to explore public prompts.
+
+New prompts default to **Private**. In the editor, choose **Link only** for an unlisted URL or **Community** and a category for public discovery. Save, then choose **Copy public link** in Published. Anyone with the URL can read the title and messages and fill variables. Check these fields for private material. Notes, history, tags and usage stay private. Switching to Link only removes the listing and keeps the URL. Private revokes the URL. Copies already made cannot be revoked.
+
+Each signed-in member can rate another member’s listed prompt from one to five stars. Changing the score updates one vote. Trending ranks by distinct ratings first made in the past seven days, then their average. Top all time ranks by average, then vote count. Newest ranks by listing date. All three support category filters and search.
+
+Existing deployments should apply cloud/migrate-community.sql to D1 before deploying. Existing links remain unlisted.
 
 ## Pairing and installation
 
@@ -51,7 +57,7 @@ The current deployment uses workers.dev and D1. No domain purchase or paid upgra
 
 The deployed Worker and deployment script set REGISTRATION_OPEN to false. After initial owner setup, only existing active accounts and invited addresses can sign in. Google OAuth remains in Testing. New accounts start empty. Opening registration and changing GitHub visibility are separate decisions.
 
-A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. Published URLs are the sole public read path for prompt data. The server issues the share ID and returns only the title and message roles and contents.
+A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. The server issues share IDs and exposes only the title and message roles and contents for link-only prompts. Community also exposes the category, listing time and aggregate ratings.
 
 The live database has already been migrated, including cloud/migrate-invitations.sql for the owner role and invite list. Fresh installs use only cloud/schema.sql. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.
 

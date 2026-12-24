@@ -186,7 +186,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
   }
   func open() {
     pop.orderOut(nil)
-    NSWorkspace.shared.open(URL(string: base)!)
+    NSWorkspace.shared.open(URL(string: base+"library")!)
   }
   func use(_ p: Prompt, _ text: String, _ paste: Bool) {
     clipboard(text)

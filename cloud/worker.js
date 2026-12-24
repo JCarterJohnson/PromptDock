@@ -1,3 +1,5 @@
+import { browse, publicPrompt, rate } from "./community.js";
+import { categories } from "../src/categories.js";
 import macZip from "../downloads/Cuebit-Mac.zip";
 import chromeZip from "../downloads/Cuebit-Chrome.zip";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -92,11 +94,11 @@ async function login(r, env, sql) {
   if (!result.at(-1).meta.changes)
     return new Response(null, {
       status: 303,
-      headers: { Location: "/?invite=required" },
+      headers: { Location: "/library?invite=required" },
     });
   return new Response(null, {
     status: 303,
-    headers: { Location: "/", "Set-Cookie": sessionCookie(token, age) },
+    headers: { Location: "/library", "Set-Cookie": sessionCookie(token, age) },
   });
 }
 async function sendInvitation(env, email) {
@@ -112,8 +114,8 @@ async function sendInvitation(env, email) {
         from: "Cuebit <invites@cuebit.topoviz.org>",
         to: [email],
         subject: "Your invitation to Cuebit",
-        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><strong style="font-size:21px;color:#b29aff">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, and Chrome.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://cuebit.iamjohncarter.workers.dev/" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and Chrome extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
-        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://cuebit.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
+        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><strong style="font-size:21px;color:#b29aff">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, and Chrome.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://cuebit.iamjohncarter.workers.dev/library" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and Chrome extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
+        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://cuebit.iamjohncarter.workers.dev/library\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
       }),
     });
     return response.ok && Boolean((await response.json()).id);
@@ -182,22 +184,12 @@ async function handle(r, env) {
   const sql = (q, ...args) =>
     args.length ? env.DB.prepare(q).bind(...args) : env.DB.prepare(q);
   if (path === "/login" && post) return login(r, env, sql);
+  if (["/library", "/community", "/downloads"].includes(path))
+    return env.ASSETS.fetch(new Request(new URL("/", url), r));
+  if (path === "/api/community" && r.method === "GET")
+    return json(await browse(sql, url.searchParams));
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(r);
   if (r.method === "OPTIONS") return new Response(null, { status: 204 });
-  if (path === "/api/public" && r.method === "GET") {
-    const id = url.searchParams.get("id");
-    if (!id) return fail("Missing link", 404);
-    const data = await sql(
-      "SELECT data FROM account_prompts p JOIN accounts a ON a.id=p.account_id WHERE share=? AND a.role!='suspended'",
-      id,
-    ).first("data");
-    if (!data) return fail("Unpublished", 404);
-    const { title, messages } = JSON.parse(data);
-    return json({
-      title,
-      messages: messages.map(({ role, content }) => ({ role, content })),
-    });
-  }
   const auth = r.headers.get("Authorization");
   const token = auth
     ? auth.match(/^Bearer (.+)$/)?.[1]
@@ -210,6 +202,15 @@ async function handle(r, env) {
       hash,
       Date.now(),
     ).first());
+  if (path === "/api/public" && r.method === "GET") {
+    if (!url.searchParams.get("id")) return fail("Missing link", 404);
+    const data = await publicPrompt(
+      sql,
+      url.searchParams.get("id"),
+      !auth && session?.kind === "web" ? session.id : undefined,
+    );
+    return data ? json(data) : fail("Unpublished", 404);
+  }
   if (!session || Boolean(auth) === (session.kind === "web"))
     return json({ login: true, client: env.GOOGLE_CLIENT_ID }, 401);
   const { kind, id: account, email } = session;
@@ -236,6 +237,15 @@ async function handle(r, env) {
           'attachment; filename="Cuebit-' + device + '.zip"',
       },
     });
+  }
+  if (web && post && path === "/api/rate") {
+    const { id, stars } = await r.json();
+    if (!(await rate(sql, id, account, stars)))
+      return fail(
+        "Choose a community prompt published by another member.",
+        403,
+      );
+    return json(await publicPrompt(sql, id, account));
   }
   if (path === "/api/invitations" && (post || r.method === "GET")) {
     if (!web || session.role !== "owner")
@@ -302,10 +312,10 @@ async function handle(r, env) {
       return fail("Invalid library");
     // D1 rolls the whole batch back on a stale revision (rev is NOT NULL).
     const published = await sql(
-      "SELECT id,share FROM account_prompts WHERE account_id=? AND share IS NOT NULL",
+      "SELECT id,share,json_extract(data,'$.listedAt') listedAt FROM account_prompts WHERE account_id=? AND share IS NOT NULL",
       account,
     ).all();
-    const links = new Map(published.results.map((p) => [p.id, p.share]));
+    const links = new Map(published.results.map((p) => [p.id, p]));
     const writes = [
       sql(
         "UPDATE accounts SET rev=CASE WHEN rev=? THEN rev+1 END, meta=? WHERE id=?",
@@ -326,7 +336,13 @@ async function handle(r, env) {
         )
       )
         return fail("Invalid prompt");
-      p.share = p.share ? links.get(p.id) || crypto.randomUUID() : "";
+      p.share = p.share ? links.get(p.id)?.share || crypto.randomUUID() : "";
+      if (p.share && categories.includes(p.community))
+        p.listedAt = links.get(p.id)?.listedAt || Date.now();
+      else {
+        delete p.listedAt;
+        delete p.community;
+      }
       writes.push(
         sql(
           "INSERT INTO account_prompts(account_id,id,share,data) VALUES(?,?,?,?)",

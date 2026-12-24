@@ -453,7 +453,7 @@ pre {
 [hidden] {
   display: none !important;
 }
-main.signin {
+.signin {
   margin: auto;
   min-height: 90dvh;
   display: flex;
