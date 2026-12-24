@@ -3,8 +3,6 @@ import {
   Box,
   Braces,
   Globe,
-  Pause,
-  Play,
   ArrowRight,
   Copy,
   Folder,
@@ -258,7 +256,17 @@ function Walkthrough({ item: [id, Icon, label, title, body] }) {
           </a>
         )}
       </div>
-      <div className="clip">
+      <button
+        className="clip"
+        type="button"
+        aria-label={`${playing ? "Pause" : "Play"} demo — ${label}`}
+        onClick={() => {
+          const video = ref.current;
+          paused.current = !video.paused;
+          if (paused.current) video.pause();
+          else video.play().catch(() => {});
+        }}
+      >
         <video
           ref={ref}
           aria-label={title}
@@ -271,19 +279,7 @@ function Walkthrough({ item: [id, Icon, label, title, body] }) {
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
         />
-        <button
-          type="button"
-          aria-label={`${playing ? "Pause" : "Play"} demo — ${label}`}
-          onClick={() => {
-            const video = ref.current;
-            paused.current = !video.paused;
-            if (paused.current) video.pause();
-            else video.play().catch(() => {});
-          }}
-        >
-          {playing ? <Pause /> : <Play />}
-        </button>
-      </div>
+      </button>
     </section>
   );
 }

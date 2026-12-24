@@ -483,9 +483,16 @@
 .site .libraryEnd a:hover {
   color: white;
 }
-.clip {
-  position: relative;
+.walkthrough button.clip {
+  display: block;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.walkthrough button.clip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 .clip video {
   display: block;
@@ -495,26 +502,6 @@
     linear-gradient(to right, transparent, black 4%, black 96%, transparent),
     linear-gradient(transparent, black 4%, black 96%, transparent);
   mask-composite: intersect;
-}
-.clip button {
-  position: absolute;
-  right: 0;
-  bottom: -34px;
-  width: 36px;
-  height: 36px;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: var(--muted);
-  justify-content: center;
-}
-.clip button:hover {
-  color: var(--accent);
-}
-.clip button svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
 }
 .libraryEnd {
   text-align: center;
