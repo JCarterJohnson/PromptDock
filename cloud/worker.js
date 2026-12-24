@@ -264,9 +264,10 @@ async function handle(r, env) {
   }
   if (post && web && path === "/api/device") {
     const { action, device } = await r.json();
-    if (!["Mac", "Chrome"].includes(device)) return fail("Unknown device");
+    if (!["Mac", "Chrome", "Comet"].includes(device))
+      return fail("Unknown device");
     const drop = sql(
-      "DELETE FROM account_access WHERE account_id=? AND kind=?",
+      "DELETE FROM account_access WHERE account_id=? AND coalesce(browser,kind)=?",
       account,
       device,
     );
@@ -279,11 +280,12 @@ async function handle(r, env) {
     await env.DB.batch([
       drop,
       sql(
-        "INSERT INTO account_access(digest,account_id,kind,expires) VALUES (?,?,?,?)",
+        "INSERT INTO account_access(digest,account_id,kind,expires,browser) VALUES (?,?,?,?,?)",
         await digest(secret),
         account,
-        device,
+        device === "Mac" ? "Mac" : "Chrome",
         Date.now() + 365 * 86400000,
+        device === "Mac" ? null : device,
       ),
     ]);
     return json({ secret });
@@ -372,7 +374,7 @@ async function handle(r, env) {
       account,
     ),
     sql(
-      "SELECT kind FROM account_access WHERE account_id=? AND kind!='web' AND expires>?",
+      "SELECT coalesce(browser,kind) AS kind FROM account_access WHERE account_id=? AND kind!='web' AND expires>?",
       account,
       Date.now(),
     ),

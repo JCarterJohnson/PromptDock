@@ -17,7 +17,8 @@ CREATE TABLE account_access (
   digest TEXT PRIMARY KEY NOT NULL,
   account_id TEXT NOT NULL REFERENCES accounts(id),
   kind TEXT NOT NULL CHECK(kind IN ('web','Chrome','Mac')),
-  expires INTEGER NOT NULL
+  expires INTEGER NOT NULL,
+  browser TEXT
 );
 CREATE INDEX account_devices ON account_access(account_id,kind);
 CREATE UNIQUE INDEX sole_owner ON accounts(role) WHERE role='owner';

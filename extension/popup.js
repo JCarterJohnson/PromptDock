@@ -55,11 +55,11 @@ async function start() {
   if (!key) loading.remove();
   el("h3", "Connect Cuebit").className = "brand";
   el("button", "Open Cuebit ↗", () =>
-    chrome.tabs.create({ url: origin + "/library" }),
+    chrome.tabs.create({ url: origin + "/library?devices=1" }),
   );
   el(
     "p",
-    "In Cuebit Settings, choose Pair beside Chrome and paste the key here.",
+    "In Cuebit Settings, choose Pair next to the browser you’re using (Chrome or Comet). Paste its key here.",
   );
   const field = el("input");
   field.type = "password";

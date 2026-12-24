@@ -904,26 +904,31 @@ function Devices({ db, refresh }) {
     <>
       <h3 ref={heading}>Downloads &amp; devices</h3>
       <p>
-        Download and install, then choose Pair to connect your private library.
+        Chrome and Comet use the same extension. Pair each browser separately to
+        sync both with your Mac and web library.
       </p>
-      {["Mac", "Chrome"].map((device) => {
+      {["Mac", "Chrome", "Comet"].map((device) => {
         const on = db.devices.includes(device);
         return (
           <article className="row wrap" key={device}>
             <div className="device">
               <strong>
-                {device === "Mac" ? "Mac menu bar app" : "Chrome extension"}
+                {device === "Mac" ? "Mac menu bar app" : device + " extension"}
               </strong>{" "}
               · {on ? "Connected" : "Not connected"}
               <small>
                 {device === "Mac"
                   ? "Apple silicon · macOS 14+. Unzip and move Cuebit to Applications. macOS may block this locally signed build because it isn’t notarized."
-                  : "Unzip, open chrome://extensions, enable Developer mode, then choose Load unpacked and select the extension folder."}
+                  : "Unzip, open " +
+                    device.toLowerCase() +
+                    "://extensions, enable Developer mode, then choose Load unpacked and select the extension folder."}
               </small>
             </div>
             <a
               className="clientDownload"
-              href={"/api/downloads/" + device}
+              href={
+                "/api/downloads/" + (device === "Comet" ? "Chrome" : device)
+              }
               download={"Cuebit-" + device + ".zip"}
             >
               <Download />
@@ -950,7 +955,9 @@ function Devices({ db, refresh }) {
             Copy this private key now.{" "}
             {key.device === "Mac"
               ? "Open the menu bar panel and choose Paste pairing key in the menu."
-              : "Paste it into the Chrome extension and choose Connect."}
+              : "Open Cuebit in " +
+                key.device +
+                ", paste the key and choose Connect."}
           </p>
           <input readOnly type="password" value={key.secret} />
           <button

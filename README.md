@@ -19,7 +19,7 @@ Only the owner's signed-in web session can manage the list. The list shows email
 - **Website** — Create or edit prompts, choose an optional library, add tags or notes, and manage history. The Libraries page supports pinning, renaming, reordering and removing groups. Use Settings to import or export JSON. Backup files include private notes and history. Imports create private copies.
 - **Templates** — Type `{{topic}}` or select text and choose Variable. Fill the fields when using a prompt. Optimize copies a request to use with your own AI assistant.
 - **Mac** — Launch Cuebit from Applications and use the quotation mark menu icon or **Control + Option + P**. Choose a prompt, fill any variables and copy it. Press **Command + V** in the destination. Optional Accessibility permission enables a Paste button targeting the previous app. It uses the clipboard and never presses Return.
-- **Chrome** — Focus a text box and open Cuebit from Extensions or **Option + Shift + P**. Choose Insert into page or Copy. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
+- **Chrome and Comet** — Focus a text box and open Cuebit from Extensions or **Option + Shift + P**. Choose Insert into page or Copy. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
 - **Sync** — The website refreshes when focused. Chrome fetches on open. The Mac fetches on open and offers Refresh in its menu. Both clients can read prompts and record usage. Editing and publishing require a Google web session.
 
 ## Publishing
@@ -34,10 +34,10 @@ Existing deployments should apply cloud/migrate-community.sql to D1 before deplo
 
 ## Pairing and installation
 
-Signed-in members can download the ZIPs directly under Settings → Downloads & devices. To replace a device, sign in to the website and go to Settings → Downloads & devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active per account at a time. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
+Signed-in members can download the ZIPs directly under Settings → Downloads & devices. To replace a device, sign in to the website and go to Settings → Downloads & devices. Disconnect the previous pairing, select Pair, and copy the key. Mac, Chrome and Comet each have an independent key per account. Replacing one leaves the others connected. Existing deployments must apply cloud/migrate-browsers.sql once before updating the Worker. Existing pairings retain their original names. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
 
 - **Mac** — Unzip the locally signed app into Applications. It targets Apple silicon and macOS 14 or later. It is not Apple-notarized. In the menu bar panel use the ellipsis → Paste pairing key. The device key is stored in the current user's Application Support/PromptDock directory.
-- **Chrome** — Keep the unpacked extension directory in a permanent location. At chrome://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the Chrome key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
+- **Chrome and Comet** — Keep the unpacked extension directory in a permanent location. At chrome://extensions or comet://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the matching browser key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
 
 ## Build and deploy
 

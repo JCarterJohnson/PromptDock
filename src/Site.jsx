@@ -182,8 +182,8 @@ export function Cover() {
       <div className="intro">
         <h1>Keep your best prompts close.</h1>
         <p>
-          Save prompts once. Use them from your Mac menu bar, Chrome, or the
-          web.
+          Save prompts once. Use them from your Mac menu bar, Chrome, Comet, or
+          the web.
         </p>
         <div className="row">
           <a className="cta" href="/library">
@@ -203,7 +203,7 @@ export function Cover() {
             prompts you use most. Only you can see your drafts.
           </p>
           <a href="/downloads">
-            Get Cuebit for Mac and Chrome <ArrowRight />
+            Get Cuebit for Mac, Chrome and Comet <ArrowRight />
           </a>
         </section>
         <section>
@@ -244,11 +244,12 @@ export function Downloads() {
           <kbd>Control + Option + P</kbd>
         </section>
         <section>
-          <h2>Chrome extension</h2>
+          <h2>Chrome and Comet</h2>
           <p>
-            Unzip the extension. Enable Developer mode at chrome://extensions
-            and select Load unpacked. Choose the extension folder and enter your
-            pairing key.
+            Use the same extension in both browsers. Enable Developer mode at
+            chrome://extensions or comet://extensions and choose Load unpacked.
+            Select the unzipped folder. Pair each browser with its own key in
+            Settings.
           </p>
           <kbd>Option + Shift + P</kbd>
         </section>
