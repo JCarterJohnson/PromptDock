@@ -35,7 +35,7 @@ struct Library: Decodable {
   let prompts: [Prompt]
   let meta: [String: [Group]]?
 }
-let base = "https://promptdock.iamjohncarter.workers.dev/"
+let base = "https://cuebit.iamjohncarter.workers.dev/"
 func clipboard(_ text: String) {
   let paste = NSPasteboard.general
   paste.clearContents()

@@ -1,6 +1,6 @@
 # Cuebit
 
-[Open Cuebit](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
+[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
 
 ## Invite someone
 
@@ -43,7 +43,7 @@ The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, Swif
 4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
 5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
 
-Set RESEND_API_KEY as an encrypted Worker secret using a sending-only key for promptdock.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
+Set CUEBIT_RESEND_API_KEY as an encrypted Worker secret using a sending-only key for cuebit.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
 
 The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 
@@ -54,3 +54,9 @@ The deployed Worker and deployment script set REGISTRATION_OPEN to false. After 
 A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. Published URLs are the sole public read path for prompt data. The server issues the share ID and returns only the title and message roles and contents.
 
 The live database has already been migrated, including cloud/migrate-invitations.sql for the owner role and invite list. Fresh installs use only cloud/schema.sql. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.
+
+## Website addresses
+
+The public Cuebit Worker forwards requests directly to the original promptdock Worker through its LIBRARY service binding. Both hostnames serve the same release and D1 database. Deploy the main app with the existing script. The cuebit entry point in cloud/entry.mjs only needs deployment when its routing changes. Keep workers.dev enabled for both Workers and leave preview URLs off.
+
+Authorize both https://cuebit.iamjohncarter.workers.dev and https://promptdock.iamjohncarter.workers.dev on the same Google web client as JavaScript origins. Add each origin followed by /login as an authorized redirect URI. Browser sessions are independent on each host. Existing device keys and published links work on either host.

@@ -100,20 +100,20 @@ async function login(r, env, sql) {
   });
 }
 async function sendInvitation(env, email) {
-  if (!env.RESEND_API_KEY) return false;
+  if (!env.CUEBIT_RESEND_API_KEY) return false;
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + env.RESEND_API_KEY,
+        Authorization: "Bearer " + env.CUEBIT_RESEND_API_KEY,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Cuebit <invites@promptdock.topoviz.org>",
+        from: "Cuebit <invites@cuebit.topoviz.org>",
         to: [email],
         subject: "Your invitation to Cuebit",
-        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><strong style="font-size:21px;color:#b29aff">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, and Chrome.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://promptdock.iamjohncarter.workers.dev/" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and Chrome extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
-        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://promptdock.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
+        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><strong style="font-size:21px;color:#b29aff">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, and Chrome.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://cuebit.iamjohncarter.workers.dev/" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and Chrome extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
+        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://cuebit.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
       }),
     });
     return response.ok && Boolean((await response.json()).id);

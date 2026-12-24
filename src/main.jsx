@@ -32,6 +32,7 @@ import {
   Link,
 } from "lucide-react";
 import "./style.css";
+const website = "https://cuebit.iamjohncarter.workers.dev";
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
 const groups = ["Libraries", "Platforms", "Providers & models", "Tags"];
@@ -790,7 +791,7 @@ function Invitations({ db }) {
         const { email, status } = person;
         const message =
           "You’re invited to Cuebit. Open " +
-          location.origin +
+          website +
           "/ and sign in with " +
           email +
           " using Google to start your private prompt library.";
@@ -1216,7 +1217,7 @@ function Workspace({ db, setDB }) {
       Import JSON
     </button>
   );
-  const publish = (p) => location.origin + "/?share=" + p.share;
+  const publish = (p) => website + "/?share=" + p.share;
   function exportPage(p) {
     const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
     download(

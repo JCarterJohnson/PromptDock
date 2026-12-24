@@ -1,5 +1,5 @@
 const main = document.querySelector("main"),
-  origin = "https://promptdock.iamjohncarter.workers.dev";
+  origin = "https://cuebit.iamjohncarter.workers.dev";
 let key,
   db,
   query = "",
