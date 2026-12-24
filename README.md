@@ -4,7 +4,7 @@
 
 ## Invite someone
 
-As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Invite**. Share the regular PromptDock URL or choose **Copy invite** or **Draft email**. Email drafts open in your mail app for review. PromptDock does not send mail automatically.
+As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Send invite**. PromptDock saves access and sends a Google sign-in link via Resend. If delivery is unconfirmed, the invitation remains valid. Choose **Resend** or **Copy invite**. A successful send means the provider accepted the email.
 
 The recipient chooses **Continue with Google**. Only a verified matching email can claim a pending invitation. Case differences are ignored, but aliases are distinct. First sign-in consumes the invitation and binds the new private library to that Google account. Forwarding the site URL does not grant access. No additional Google Cloud test-user entry is needed for this basic sign-in flow.
 
@@ -28,7 +28,7 @@ Check **Publish a read-only link** and save. Open Published and choose **Copy pu
 
 ## Pairing and installation
 
-The installed clients are already paired. To replace a device, sign in to the website and go to Settings → Connected devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active per account at a time. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
+Signed-in members can download the ZIPs directly under Settings → Downloads & devices. To replace a device, sign in to the website and go to Settings → Downloads & devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active per account at a time. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
 
 - **Mac** — Unzip the locally signed app into Applications. It targets Apple silicon and macOS 14 or later. It is not Apple-notarized. In the menu bar panel use the ellipsis → Paste pairing key. The device key is stored in the current user's Application Support/PromptDock directory.
 - **Chrome** — Keep the unpacked extension directory in a permanent location. At chrome://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the Chrome key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
@@ -42,6 +42,8 @@ The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, Swif
 3. In Google Auth Platform, use a Web client in Testing mode. Register the exact HTTPS origin and the same origin with /login as the redirect URI. Add only the owner as a tester. An empty database permits the configured owner to sign in first with a verified Google email. Returning users are identified by the Google subject, even if their email changes.
 4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
 5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
+
+Set RESEND_API_KEY as an encrypted Worker secret using a sending-only key for promptdock.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
 
 The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 

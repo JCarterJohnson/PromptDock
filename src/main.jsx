@@ -565,7 +565,13 @@ function Manage({ group, meta, list, update, open, q, setQ }) {
             </article>
           ),
       )}
-      {!rows.length && <p>No entries yet.</p>}
+      {!rows.length && (
+        <p>
+          {group === "Providers & models"
+            ? "Add a label like “Anthropic · Claude Sonnet” to organize prompts by model. Select it in the prompt editor, then click it here to see matching prompts. No API key or model credits needed."
+            : "No entries yet."}
+        </p>
+      )}
     </>
   );
 }
@@ -710,12 +716,12 @@ function Invitations({ db }) {
         return;
       }
       list(result.people);
-      if (action === "invite") {
-        edit("");
+      if (action === "invite" || action === "resend") {
+        if (action === "invite") edit("");
         notify(
-          "Access granted to " +
-            email.trim().toLowerCase() +
-            ". Copy the invitation or open an email draft below.",
+          result.sent
+            ? "Invitation sent to " + email.trim().toLowerCase() + "."
+            : "Access granted, but email delivery wasn’t confirmed. Use Resend or Copy invite below.",
         );
       } else
         notify(
@@ -737,7 +743,7 @@ function Invitations({ db }) {
       <h3>Invitations</h3>
       <p>
         Only invited Google accounts can join. Each person gets a private
-        library. Adding an address doesn’t send email.
+        library. Invite emails a sign-in link to the address you enter.
       </p>
       <form
         className="row wrap"
@@ -758,7 +764,7 @@ function Invitations({ db }) {
         />
         <button disabled={busy} className="primary">
           <Plus />
-          Invite
+          Send invite
         </button>
       </form>
       <p role="status">{notice}</p>
@@ -796,15 +802,10 @@ function Invitations({ db }) {
                   Copy invite
                 </button>
                 <button
-                  onClick={() => {
-                    location.href =
-                      "mailto:" +
-                      encodeURIComponent(email) +
-                      "?subject=PromptDock%20invitation&body=" +
-                      encodeURIComponent(message);
-                  }}
+                  disabled={busy}
+                  onClick={() => change("resend", person)}
                 >
-                  Draft email
+                  Resend
                 </button>
                 <button
                   disabled={busy}
@@ -843,18 +844,33 @@ function Devices({ db, refresh }) {
   }
   return (
     <>
-      <h3>Connected devices</h3>
+      <h3>Downloads &amp; devices</h3>
       <p>
-        Paired devices can read prompts and record usage. Only this website can
-        edit or publish them.
+        Download and install, then choose Pair to connect your private library.
       </p>
       {["Mac", "Chrome"].map((device) => {
         const on = db.devices.includes(device);
         return (
-          <article className="row" key={device}>
-            <span style={{ flex: 1 }}>
-              {device} · {on ? "Connected" : "Not connected"}
-            </span>
+          <article className="row wrap" key={device}>
+            <div className="device">
+              <strong>
+                {device === "Mac" ? "Mac menu bar app" : "Chrome extension"}
+              </strong>{" "}
+              · {on ? "Connected" : "Not connected"}
+              <small>
+                {device === "Mac"
+                  ? "Apple silicon · macOS 14+. Unzip and move PromptDock to Applications. macOS may block this locally signed build because it isn’t notarized."
+                  : "Unzip, open chrome://extensions, enable Developer mode, then choose Load unpacked and select the extension folder."}
+              </small>
+            </div>
+            <a
+              className="clientDownload"
+              href={"/api/downloads/" + device}
+              download={"PromptDock-" + device + ".zip"}
+            >
+              <Download />
+              Download ZIP
+            </a>
             <button onClick={() => change(device, on ? "revoke" : "connect")}>
               {on ? "Disconnect" : "Pair"}
             </button>

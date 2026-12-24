@@ -1,3 +1,5 @@
+import macZip from "../downloads/PromptDock-Mac.zip";
+import chromeZip from "../downloads/PromptDock-Chrome.zip";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 const keys = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
@@ -97,7 +99,29 @@ async function login(r, env, sql) {
     headers: { Location: "/", "Set-Cookie": sessionCookie(token, age) },
   });
 }
+async function sendInvitation(env, email) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + env.RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: "PromptDock <invites@promptdock.topoviz.org>",
+        to: [email],
+        subject: "Your invitation to PromptDock",
+        text: "You’re invited to PromptDock, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://promptdock.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
+      }),
+    });
+    return response.ok && Boolean((await response.json()).id);
+  } catch {
+    return false;
+  }
+}
 async function invitations(r, env, sql) {
+  let sent;
   if (r.method === "POST") {
     const { action, email: input, id } = await r.json();
     const email = typeof input === "string" ? input.trim().toLowerCase() : "";
@@ -117,6 +141,13 @@ async function invitations(r, env, sql) {
           "This address is already listed. Check pending invitations and members.",
           409,
         );
+      sent = await sendInvitation(env, email);
+    } else if (action === "resend") {
+      if (
+        !(await sql("SELECT 1 FROM invitations WHERE email=?", email).first())
+      )
+        return fail("This invitation is no longer pending.", 409);
+      sent = await sendInvitation(env, email);
     } else if (action === "cancel") {
       await sql("DELETE FROM invitations WHERE email=?", email).run();
     } else if (action === "suspend" && id) {
@@ -141,7 +172,7 @@ async function invitations(r, env, sql) {
   const rows = await sql(
     "SELECT email,NULL AS id,'pending' AS status FROM invitations UNION ALL SELECT email,id,role AS status FROM accounts WHERE role!='owner' ORDER BY email",
   ).all();
-  return json({ people: rows.results });
+  return json({ people: rows.results, sent });
 }
 async function handle(r, env) {
   const url = new URL(r.url),
@@ -191,6 +222,20 @@ async function handle(r, env) {
       (web && r.headers.get("Origin") !== url.origin))
   )
     return fail("Invalid origin or content type", 403);
+  if (
+    web &&
+    r.method === "GET" &&
+    (path === "/api/downloads/Mac" || path === "/api/downloads/Chrome")
+  ) {
+    const device = path.split("/").pop();
+    return new Response(device === "Mac" ? macZip : chromeZip, {
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Disposition":
+          'attachment; filename="PromptDock-' + device + '.zip"',
+      },
+    });
+  }
   if (path === "/api/invitations" && (post || r.method === "GET")) {
     if (!web || session.role !== "owner")
       return fail("Only the owner can manage invitations.", 403);

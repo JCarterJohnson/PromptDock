@@ -60,6 +60,7 @@ for (const bucket of session.buckets || []) {
   if (result?.jwt) jwt = result.jwt;
 }
 const metadata = {
+  keep_bindings: ["secret_text"],
   main_module: "worker.mjs",
   compatibility_date: "2026-12-24",
   bindings: [
