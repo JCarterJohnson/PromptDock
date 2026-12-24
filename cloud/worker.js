@@ -188,8 +188,10 @@ async function handle(r, env) {
   const sql = (q, ...args) =>
     args.length ? env.DB.prepare(q).bind(...args) : env.DB.prepare(q);
   if (path === "/login" && post) return login(r, env, sql);
-  if (["/library", "/community", "/downloads"].includes(path))
-    return env.ASSETS.fetch(new Request(new URL("/", url), r));
+  if (url.searchParams.has("share") || url.searchParams.has("invite")) {
+    if (["/", "/library", "/community", "/downloads", "/prompt-library"].includes(path))
+      return env.ASSETS.fetch(new Request(new URL("/library", url), r));
+  }
   if (path === "/api/community" && r.method === "GET")
     return json(await browse(sql, url.searchParams));
   if (!path.startsWith("/api/")) return env.ASSETS.fetch(r);

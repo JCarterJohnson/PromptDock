@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "description": "",
   "scripts": {
-    "build": "vite build && esbuild cloud/worker.js --bundle --format=esm --platform=browser --target=es2022 --minify --loader:.zip=binary --outfile=build/worker.mjs",
+    "build": "vite build && node script/prerender.mjs && esbuild cloud/worker.js --bundle --format=esm --platform=browser --target=es2022 --minify --loader:.zip=binary --outfile=build/worker.mjs",
     "deploy": "npm run build && node script/deploy.mjs"
   },
   "keywords": [],

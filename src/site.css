@@ -539,3 +539,38 @@
     flex-basis: 100%;
   }
 }
+.site > .bottom {
+  flex-wrap: wrap;
+}
+.demoNote {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 28px 0;
+}
+.guide {
+  max-width: 690px;
+  margin: 5vw auto 100px;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.guide h1 {
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+.guide h2 {
+  margin-top: 2em;
+  line-height: 1.2;
+}
+.guide p {
+  color: #c4c4ca;
+}
+.guide section {
+  border-left: 2px solid #a78aff;
+  padding-left: 24px;
+  margin: 36px 0;
+}
+.guide a,
+.guide button {
+  color: #c1aaff;
+}

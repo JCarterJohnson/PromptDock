@@ -2,9 +2,9 @@
 
 # Cuebit
 
-Save a prompt once, then find it on the web, in Chrome or Comet, or from your Mac menu bar.
+Cuebit is an AI prompt manager. Save a prompt once, then find it on the web, in Chrome or Comet, or from your Mac menu bar.
 
-[Open Cuebit](https://getcuebit.com/) · [My library](https://getcuebit.com/library) · [Downloads & devices](https://getcuebit.com/library?devices=1) · [Community](https://getcuebit.com/community) · [Privacy](https://getcuebit.com/privacy)
+[Open Cuebit](https://getcuebit.com/) · [Prompt templates and guide](https://getcuebit.com/prompt-library) · [My library](https://getcuebit.com/library) · [Downloads & devices](https://getcuebit.com/library?devices=1) · [Community](https://getcuebit.com/community) · [Privacy](https://getcuebit.com/privacy)
 
 **Cuebit is invite-only.** Anyone can try the [homepage demo](https://getcuebit.com/) or browse Community. To save prompts or download the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
 

@@ -42,7 +42,9 @@ export function Site({ children }) {
         <a href="/community">Community</a>
         <a href="/downloads">Downloads</a>
         <a href="/library">Library</a>
+        <a href="/prompt-library">Prompt guide</a>
         <a href="/privacy">Privacy</a>
+        <a href="https://github.com/JCarterJohnson/PromptDock">GitHub</a>
         <a href="mailto:support@getcuebit.com">Contact</a>
       </footer>
     </div>
@@ -186,14 +188,14 @@ const walkthroughs = [
     Search,
     "Quick copy",
     "Find a prompt in seconds",
-    "Search from your Mac menu bar and copy a saved prompt straight into the app you’re using. Your library stays in sync across the web, Chrome and Comet.",
+    "Type a few words in All prompts, check the result and copy the full prompt. The same library syncs to your Mac menu bar, Chrome and Comet.",
   ],
   [
     "fill",
     Braces,
     "Variables",
     "Change just the details",
-    "Save a prompt with a blank like {{topic}}. Fill it in from the side panel, check the preview, then insert the result into your draft.",
+    "Use {{notes}} as a placeholder for this week’s meeting notes. Fill it in, check the preview and copy the result. The saved template stays the same.",
   ],
   [
     "match",
@@ -291,8 +293,8 @@ export function Cover() {
       <div className="intro">
         <h1>Keep your best prompts close.</h1>
         <p>
-          Save prompts once. Use them from your Mac menu bar, Chrome, Comet, or
-          the web.
+          Cuebit is an AI prompt manager for the web, Mac, Chrome and Comet.
+          Save a prompt once and reuse it wherever you write.
         </p>
         <div className="row">
           <a className="cta" href="/library">
@@ -304,6 +306,10 @@ export function Cover() {
         </div>
       </div>
       <Demo />
+      <p className="demoNote">
+        Screen recordings use sample prompts. You can try the examples above
+        without an invitation.
+      </p>
       <div className="tour">
         {walkthroughs.map((item) => (
           <Walkthrough item={item} key={item[0]} />
@@ -313,11 +319,17 @@ export function Cover() {
         <h2>Your private library</h2>
         <p>
           Organize prompts into libraries, fill in variables, and see which
-          prompts you use most.
+          prompts you use most. Saving to a private library requires an
+          invitation.
         </p>
         <a href="/downloads">
           Get Cuebit for Mac, Chrome and Comet <ArrowRight />
         </a>
+        <p>
+          <a href="/prompt-library">
+            How to build a prompt library <ArrowRight />
+          </a>
+        </p>
       </section>
     </Site>
   );
@@ -379,7 +391,7 @@ function Score({ p }) {
   );
 }
 export function Directory({ api }) {
-  const params = new URLSearchParams(location.search);
+  const params = new URLSearchParams(globalThis.location?.search);
   const [sort, order] = useState(
       ["top", "newest"].includes(params.get("sort"))
         ? params.get("sort")
@@ -600,5 +612,100 @@ export function Rating({ p, id, api, set }) {
         </a>
       )}
     </section>
+  );
+}
+
+export function Guide() {
+  return (
+    <Site>
+      <article className="guide">
+        <h1>How to build a reusable AI prompt library</h1>
+        <p>
+          A prompt library stores instructions you want to use again. Start with
+          a task you repeat, like turning meeting notes into a list of
+          decisions. Save the instructions and leave a blank for the notes that
+          change each week.
+        </p>
+        <h2>Give each prompt a job</h2>
+        <p>
+          In Cuebit, open All prompts and choose New prompt. Use a title you
+          would search for, such as “Meeting summary with owners”. Put it in
+          Work, keep visibility private and save it. Mark it as a favorite if
+          you use it every week.
+        </p>
+        <h2>Three prompt templates to try</h2>
+        <p>
+          Copy a template into a chat and replace the double braces with your
+          material. If you save it in Cuebit, each placeholder becomes a field
+          you can fill before copying.
+        </p>
+        {[
+          [
+            "Meeting summary",
+            "Turn {{notes}} into a short meeting summary. List decisions first, then action items with owners and deadlines. Flag missing owners or dates instead of guessing.",
+          ],
+          [
+            "Compare sources",
+            "Compare {{source A}} and {{source B}} on {{question}}. For each claim, quote the relevant passage from each source. Separate direct disagreements from gaps in coverage.",
+          ],
+          [
+            "Edit for clarity",
+            "Edit {{draft}} for {{audience}}. Keep my tone, names and numbers intact. Show the revision first, then flag any sentence where the meaning was unclear.",
+          ],
+        ].map(([title, body]) => (
+          <section key={title}>
+            <h3>{title}</h3>
+            <p>{body}</p>
+            <CopyExample body={body} />
+          </section>
+        ))}
+        <h2>Test it before you reuse it</h2>
+        <p>
+          Try the meeting prompt with “We chose Friday for launch. Maya will
+          send the announcement.” A useful result lists Friday as the launch
+          date and leaves Maya’s deadline unknown. If the model confuses them,
+          edit the prompt and try the same notes again. Cuebit keeps version
+          history so you can compare changes.
+        </p>
+        <h2>Where should you store prompts?</h2>
+        <p>
+          A notes file works for a handful of fixed instructions. A prompt
+          manager helps when you need variables, search or access from several
+          apps. Cuebit syncs your saved prompts between the web library, Mac
+          menu bar and browser side panel. On supported chat sites, the
+          extension matches your draft locally.
+        </p>
+        <h2>Who can see my prompts?</h2>
+        <p>
+          New prompts are private by default. Anyone with a link-only URL can
+          read that prompt. Community prompts are public. Remove confidential
+          details before sharing and use placeholders for personal information.
+        </p>
+        <p>
+          Private libraries are invitation-only. Anyone can{" "}
+          <a href="/">try the demo</a> or{" "}
+          <a href="/community">browse community prompts</a>.
+        </p>
+      </article>
+    </Site>
+  );
+}
+function CopyExample({ body }) {
+  const [label, set] = useState("Copy prompt");
+  return (
+    <button
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(body);
+          set("Copied");
+        } catch {
+          set("Select the text to copy");
+        }
+        setTimeout(() => set("Copy prompt"), 1800);
+      }}
+    >
+      <Copy />
+      {label}
+    </button>
   );
 }

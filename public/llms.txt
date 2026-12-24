@@ -1,0 +1,12 @@
+# Cuebit
+
+> Cuebit is an invitation-only AI prompt manager for the web, Mac menu bar, Chrome and Comet. The demo, guide, community directory and source code are public.
+
+## Resources
+
+- [Product and screen recordings](https://getcuebit.com/): Search, copy, fill variables and get local prompt suggestions.
+- [Build a prompt library](https://getcuebit.com/prompt-library): Three reusable templates and a worked test.
+- [Setup](https://getcuebit.com/downloads): Device pairing and system requirements.
+- [Community](https://getcuebit.com/community): Public submissions.
+- [Privacy](https://getcuebit.com/privacy): What syncs and what stays on device.
+- [Source](https://github.com/JCarterJohnson/PromptDock): Web, Mac and extension code.

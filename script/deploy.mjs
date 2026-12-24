@@ -1,4 +1,4 @@
-// Deploy the existing private project. Create the D1 schema only once, separately.
+// Deploy the existing project. Create the D1 schema only once, separately.
 import { readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 const {
@@ -34,6 +34,9 @@ const mime = {
   svg: "image/svg+xml",
   mp4: "video/mp4",
   png: "image/png",
+  jpg: "image/jpeg",
+  xml: "application/xml",
+  txt: "text/plain",
 };
 for (const entry of readdirSync("dist", {
   recursive: true,

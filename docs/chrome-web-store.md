@@ -2,7 +2,7 @@
 
 [Developer Dashboard](https://chrome.google.com/webstore/devconsole) · [Google’s publishing guide](https://developer.chrome.com/docs/webstore/publish) · [User setup](../README.md)
 
-**Recommended for this beta:** submit as **Unlisted** and share the store link with invitees after approval. Anyone with that link can install. Choose **Public** for a searchable listing. Neither choice grants a Cuebit account. Keep registration closed and GitHub private. Explain the invitation requirement before installation.
+Choose **Public** for a searchable listing. Explain before installation that pairing requires an invitation. The GitHub repository is public and registration stays closed.
 
 ## Prepare the release
 

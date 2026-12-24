@@ -33,7 +33,7 @@ import {
   Link,
 } from "lucide-react";
 import "./style.css";
-import { Site, Cover, Downloads, Directory, Rating } from "./Site";
+import { Guide, Site, Cover, Downloads, Directory, Rating } from "./Site";
 import { categories } from "./categories";
 import { Globe, Info } from "lucide-react";
 const website = "https://getcuebit.com";
@@ -1043,6 +1043,7 @@ function App() {
     return <LibraryApp />;
   if (location.pathname === "/community") return <Directory api={api} />;
   if (location.pathname === "/downloads") return <Downloads />;
+  if (location.pathname === "/prompt-library") return <Guide />;
   return <Cover />;
 }
 function LibraryApp() {
