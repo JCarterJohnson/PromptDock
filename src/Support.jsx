@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Heart, Coffee, ArrowUpRight } from "lucide-react";
+import { Heart, Coffee, ArrowUpRight, Info, X } from "lucide-react";
 export function Patron({ name }) {
   return (
     <span className="patronLine">
@@ -35,11 +35,10 @@ function Checkout({ api, account, prompt }) {
   return (
     <form onSubmit={submit}>
       {prompt ? (
-        <p>
-          <strong>{prompt.title}</strong> will appear with a Sponsored label
-          alongside other paid prompts at the top of Trending for 24 hours. Keep
-          it public for the full period. Its ratings stay the same.
-        </p>
+        <div className="row wrap">
+          <strong>{prompt.title}</strong>
+          <PromoInfo />
+        </div>
       ) : (
         <>
           <p>
@@ -77,7 +76,11 @@ function Checkout({ api, account, prompt }) {
           </label>
         )}
         <button className="primary" disabled={busy}>
-          {busy ? "Opening Stripe…" : prompt ? "Promote for $5" : "Leave a tip"}{" "}
+          {busy
+            ? "Opening Stripe…"
+            : prompt
+              ? "Promote · $5 / 24h"
+              : "Leave a tip"}{" "}
           <ArrowUpRight />
         </button>
       </div>
@@ -86,13 +89,61 @@ function Checkout({ api, account, prompt }) {
     </form>
   );
 }
-export function Promote({ db, prompt, open }) {
+function PromoInfo() {
+  const [shown, set] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="promoInfo"
+        aria-label="Promotion details"
+        aria-expanded={shown}
+        onClick={() => set(!shown)}
+      >
+        <Info size={16} />
+      </button>
+      {shown && (
+        <small className="promoHelp">
+          $5 puts this public prompt in the sponsored spots at the top of
+          Trending for 24 hours. Keep it public. Promote it again after it
+          expires. No automatic renewal.
+        </small>
+      )}
+    </>
+  );
+}
+export function Promote({
+  db,
+  prompt,
+  open,
+  publishing = false,
+  disabled = false,
+}) {
+  const until = db.support?.promotions[prompt.share];
+  const [, refresh] = useState(0);
+  useEffect(() => {
+    const remaining = until - Date.now();
+    if (remaining > 0) {
+      const timer = setTimeout(() => refresh(Date.now()), remaining + 100);
+      return () => clearTimeout(timer);
+    }
+  }, [until]);
   if (!db.support || !prompt.community || !prompt.share) return null;
-  const until = db.support.promotions[prompt.share];
-  return until > Date.now() ? (
-    <p>Sponsored until {new Date(until).toLocaleString()}</p>
-  ) : (
-    <button onClick={() => open(prompt)}>Promote · $5 for 24 hours</button>
+  if (until > Date.now())
+    return <small>Sponsored until {new Date(until).toLocaleString()}</small>;
+  return (
+    <div className="row wrap promoActions">
+      <button
+        type={publishing ? "submit" : "button"}
+        value="promote"
+        className="promoGlow"
+        disabled={disabled}
+        onClick={publishing ? undefined : () => open(prompt)}
+      >
+        {publishing ? "Save & promote" : "Promote"} · $5 / 24h
+      </button>
+      <PromoInfo />
+    </div>
   );
 }
 export function SupportSettings({ api, db, setDB }) {
@@ -148,7 +199,7 @@ export function SupportSettings({ api, db, setDB }) {
     </section>
   );
 }
-export function SupportDialogs({ api, Modal, db, setDB, offer, open, paused }) {
+export function SupportDialogs({ api, Modal, db, setDB, offer, open }) {
   const [receipt, setReceipt] = useState(() =>
     new URLSearchParams(location.search).get("receipt"),
   );
@@ -193,39 +244,6 @@ export function SupportDialogs({ api, Modal, db, setDB, offer, open, paused }) {
       clearTimeout(timer);
     };
   }, [receipt, account]);
-  useEffect(() => {
-    if (!support || support.patron || offer || paused || receipt) return;
-    let stopped = false;
-    const key = "cuebit:tips:" + account;
-    const timer = setInterval(
-      async () => {
-        if (
-          document.hidden ||
-          !document.hasFocus() ||
-          localStorage.getItem(key) === "off" ||
-          document.querySelector("dialog[open]")
-        )
-          return;
-        try {
-          const current = await api("support");
-          if (stopped || current.account !== account) return;
-          if (current.patron) setDB((old) => ({ ...old, support: current }));
-          else if (
-            document.hasFocus() &&
-            !document.querySelector("dialog[open]")
-          )
-            open("tip");
-        } catch {
-          /* An optional reminder can wait. */
-        }
-      },
-      8 * 60 * 1000,
-    );
-    return () => {
-      stopped = true;
-      clearInterval(timer);
-    };
-  }, [account, !!support, support?.patron, offer, paused, receipt]);
   if (receipt)
     return (
       <Modal
@@ -240,7 +258,10 @@ export function SupportDialogs({ api, Modal, db, setDB, offer, open, paused }) {
     );
   if (!offer || !support || (offer === "tip" && support.patron)) return null;
   const tip = offer === "tip",
-    close = () => open(null);
+    close = () => {
+      if (tip) localStorage.setItem("cuebit:tips:" + account, String(Date.now() + delay));
+      open(null);
+    };
   return (
     <Modal
       title={tip ? "Enjoying Cuebit?" : "Promote on Trending"}
@@ -250,18 +271,97 @@ export function SupportDialogs({ api, Modal, db, setDB, offer, open, paused }) {
         <Checkout api={api} account={account} prompt={tip ? null : offer} />
         <div className="row wrap tipActions">
           <button onClick={close}>{tip ? "Not now" : "Cancel"}</button>
-          {tip && (
-            <button
-              onClick={() => {
-                localStorage.setItem("cuebit:tips:" + account, "off");
-                close();
-              }}
-            >
-              Don’t ask again on this browser
-            </button>
-          )}
         </div>
       </div>
     </Modal>
+  );
+}
+
+const delay = 8 * 60 * 1000;
+export function TipReminder({ api, db, setDB, open, paused }) {
+  const { account, support } = db;
+  const key = "cuebit:tips:" + account;
+  const [visible, show] = useState(false);
+  const banner = React.useRef(null);
+  const eligible = account && !!support && !support.patron;
+  function dismiss() {
+    localStorage.setItem(key, String(Date.now() + delay));
+    show(false);
+  }
+  useEffect(() => {
+    if (!eligible || visible || localStorage.getItem(key) === "off") return;
+    if (!localStorage.getItem(key))
+      localStorage.setItem(key, String(Date.now() + delay));
+    if (paused) return;
+    let stopped = false,
+      timer;
+    async function schedule() {
+      clearTimeout(timer);
+      if (document.hidden || !document.hasFocus()) return;
+      const remaining = Number(localStorage.getItem(key)) - Date.now();
+      if (remaining > 0) {
+        timer = setTimeout(schedule, remaining);
+        return;
+      }
+      if (document.querySelector("dialog[open]")) {
+        timer = setTimeout(schedule, 10000);
+        return;
+      }
+      try {
+        const current = await api("support");
+        if (stopped || current.account !== account) return;
+        if (current.patron) setDB((old) => ({ ...old, support: current }));
+        else if (document.hasFocus() && !document.hidden) show(true);
+      } catch {
+        if (!stopped) timer = setTimeout(schedule, 60000);
+      }
+    }
+    schedule();
+    window.addEventListener("focus", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      window.removeEventListener("focus", schedule);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [key, eligible, paused, visible]);
+  useEffect(() => {
+    if (!visible) return;
+    const outside = (e) => {
+      if (!banner.current?.contains(e.target)) dismiss();
+    };
+    const escape = (e) => {
+      if (e.key === "Escape") dismiss();
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [visible, key]);
+  if (!eligible || paused || !visible) return null;
+  return (
+    <div
+      ref={banner}
+      className="tipBanner"
+      role="region"
+      aria-label="Support Cuebit"
+    >
+      <Heart size={16} /> <span>Enjoying Cuebit?</span>
+      <button
+        className="primary"
+        onClick={() => {
+          dismiss();
+          open("tip");
+        }}
+      >
+        Tip from $0.99
+      </button>
+      <button aria-label="Dismiss reminder" onClick={dismiss}>
+        <X size={16} />
+      </button>
+    </div>
   );
 }

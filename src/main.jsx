@@ -1,4 +1,4 @@
-import {SupportDialogs,SupportSettings,Patron,Promote} from "./Support.jsx";
+import {SupportDialogs,SupportSettings,Patron,Promote,TipReminder} from "./Support.jsx";
 import { prompts } from "./catalog.js";
 import { guides } from "./guides.js";
 import React, { useState as state, useEffect as effect, useRef } from "react";
@@ -291,7 +291,7 @@ function Reader({ p, use, extra, draft }) {
     </>
   );
 }
-function Editor({ add, p, meta, existing, save, close, remove, preview }) {
+function Editor({ db, add, p, meta, existing, save, close, remove, preview }) {
   const [d, set] = state(p),
     [history, toggle] = state(false),
     [saving, setSaving] = state(false);
@@ -308,7 +308,7 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
           if (d.title.trim() && d.messages.every((m) => m.content.trim())) {
             setSaving(true);
             try {
-              await save(d);
+              await save(d, e.nativeEvent.submitter?.value === "promote");
             } finally {
               setSaving(false);
             }
@@ -555,6 +555,7 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
           <button className="primary" disabled={saving}>
             {saving ? "Saving…" : "Save prompt"}
           </button>
+          <Promote db={db} prompt={d} publishing disabled={saving} />
         </footer>
       </form>
     </Modal>
@@ -1263,7 +1264,7 @@ function Workspace({ db, setDB }) {
         db.account,
       );
       setDB(next);
-      return true;
+      return next;
     } catch (e) {
       alert(e.message);
       setDB(await api());
@@ -1285,7 +1286,7 @@ function Workspace({ db, setDB }) {
     )
       return id;
   }
-  async function save(d) {
+  async function save(d, promote) {
     const old = list.find((p) => p.id === d.id);
     let history = [];
     if (old) {
@@ -1308,7 +1309,9 @@ function Workspace({ db, setDB }) {
       updated: now(),
       created: old?.created || now(),
     };
-    if (await commit([next, ...list.filter((p) => p !== old)])) {
+    const saved = await commit([next, ...list.filter((p) => p !== old)]);
+    if (saved) {
+      if (promote && next.community) open(saved.prompts.find(p => p.id === next.id));
       setEdit(null);
       if (next.share && !old?.share) navigate("Published");
       else if (home) setTab("Recently updated");
@@ -1428,7 +1431,8 @@ function Workspace({ db, setDB }) {
           e.target.value = "";
         }}
       />
-      <SupportDialogs {...{api,Modal,db,setDB,offer,open}} paused={!!(edit||view||page==="Settings")}/>
+      <TipReminder {...{api,db,setDB,open}} paused={!!(edit||view||offer||drawer)}/>
+      <SupportDialogs {...{api,Modal,db,setDB,offer,open}}/>
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
         <h2>
@@ -1715,6 +1719,7 @@ function Workspace({ db, setDB }) {
       </main>
       {edit && (
         <Editor
+          db={db}
           p={edit}
           existing={list.some((x) => x.id === edit.id)}
           add={add}
