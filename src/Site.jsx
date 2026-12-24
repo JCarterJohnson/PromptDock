@@ -530,28 +530,36 @@ export function Directory({ api }) {
             )}
           </div>
         ) : (
-          data.items.map((p, i) => (
-            <a
-              className="listing"
-              key={p.share}
-              href={
-                prompts.find((item) => item.share === p.share)?.path ||
-                "/?share=" + encodeURIComponent(p.share)
-              }
-            >
-              <small>{offset + i + 1}</small>
-              <div>
-                <small>
-                  {p.category}
-                  {p.share.startsWith("cuebit-") ? " · Cuebit" : ""}
-                </small>
-                <h2>{p.title}</h2>
-                <p>{p.description || p.excerpt}</p>
-              </div>
-              <Score p={p} />
-              <ArrowUpRight />
-            </a>
-          ))
+          <div className="promptGrid">
+            {data.items.map((p, i) => {
+              const official = prompts.find((item) => item.share === p.share);
+              return (
+                <a
+                  key={p.share}
+                  className="listing"
+                  href={
+                    official?.path || "/?share=" + encodeURIComponent(p.share)
+                  }
+                >
+                  <small className="cardMeta">
+                    <span>{p.category}</span>
+                    {official && (
+                      <span className="publisher">
+                        <Box aria-hidden="true" /> Cuebit
+                      </span>
+                    )}
+                  </small>
+                  <h2>{p.title}</h2>
+                  <p>{official?.description || p.excerpt}</p>
+                  <div className="cardFoot">
+                    <small>#{offset + i + 1}</small>
+                    <Score p={p} />
+                    <ArrowUpRight aria-hidden="true" />
+                  </div>
+                </a>
+              );
+            })}
+          </div>
         )}
         <div className="row">
           {offset > 0 && (
@@ -803,7 +811,10 @@ export function Resource({ page, api }) {
   return (
     <Site>
       <article className="guide template">
-        <a href="/community">Community</a> · {page.category} · By Cuebit
+        <a href="/community">Community</a> · {page.category} · By{" "}
+        <span className="publisher">
+          <Box aria-hidden="true" /> Cuebit
+        </span>
         <h1>{page.title}</h1>
         <p>{page.description}</p>
         <section>

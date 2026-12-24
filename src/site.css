@@ -285,23 +285,89 @@
   display: block;
   margin: 16px 0 28px;
 }
-.site .listing {
+.promptGrid {
   display: grid;
-  grid-template-columns: 32px 1fr auto 20px;
-  gap: 20px;
-  padding: 22px 4px;
-  border-top: 1px solid #333336;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+@media (max-width: 1040px) {
+  .promptGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .promptGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.site .listing {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  background: #1c1c20;
+  border: 1px solid #343439;
+  border-radius: 14px;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.site .listing:is(:hover, :focus-visible) {
+  background: #232129;
+  border-color: #9782d3;
+  color: inherit;
+}
+.cardMeta,
+.cardFoot,
+.publisher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cardMeta {
+  justify-content: space-between;
+  color: var(--muted);
+}
+.site .publisher {
+  display: inline-flex;
+  gap: 5px;
+  color: #ffdc83;
+  font-weight: 600;
+  text-shadow: 0 0 12px #ffc14347;
+}
+.site .publisher svg {
+  width: 15px;
+  height: 15px;
+  filter: drop-shadow(0 0 4px #ffc14347);
 }
 .listing h2 {
   font-size: 21px;
-  margin-top: 6px;
+  letter-spacing: -0.025em;
+  line-height: 1.23;
+  margin: 0;
 }
 .listing p {
-  margin-bottom: 0;
+  margin: 0;
+  line-height: 1.5;
+  color: var(--muted);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.cardFoot {
+  margin-top: auto;
+  padding-top: 12px;
+  color: #aaaab2;
+  font-size: 13px;
+}
+.cardFoot > svg {
+  margin-left: auto;
+  color: #bea8ff;
+}
+.cardFoot .score svg {
+  width: 15px;
+  height: 15px;
 }
 .score {
   display: inline-flex;
@@ -413,16 +479,6 @@
   .try,
   .pair {
     margin-top: 42px;
-  }
-  .site .listing {
-    grid-template-columns: 20px 1fr;
-    gap: 10px;
-  }
-  .listing > svg {
-    display: none;
-  }
-  .listing .score {
-    grid-column: 2;
   }
   .filters select {
     flex-grow: 1;
