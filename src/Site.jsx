@@ -1,3 +1,4 @@
+import {Patron} from "./Support.jsx";
 import { prompts } from "./catalog.js";
 import { guides } from "./guides.js";
 import React, { useState, useEffect } from "react";
@@ -490,7 +491,7 @@ export function Directory({ api }) {
           {
             {
               trending:
-                "Most ratings in the last 7 days, then highest recent average. New prompts follow.",
+                (data?.items.some(p=>p.sponsored)?"Sponsored placements appear first. ":"")+"Most ratings in the last 7 days, then highest recent average. New prompts follow.",
               top: "Highest average rating first. More ratings break ties.",
               newest: "Most recently published first.",
             }[sort]
@@ -543,12 +544,14 @@ export function Directory({ api }) {
                 >
                   <small className="cardMeta">
                     <span>{p.category}</span>
+                    {!!p.sponsored && <span className="sponsored">Sponsored</span>}
                     {official && (
                       <span className="publisher">
                         <Box aria-hidden="true" /> Cuebit
                       </span>
                     )}
                   </small>
+                  {p.patron && <Patron name={p.patron}/>}
                   <h2>{p.title}</h2>
                   <p>{official?.description || p.excerpt}</p>
                   <div className="cardFoot">
@@ -597,6 +600,7 @@ export function Rating({ p, id, api, set }) {
     <section className="rating">
       <div className="row wrap">
         <a href="/community">Community</a> / {p.category}
+        {p.patron && <Patron name={p.patron}/>}
         <Score p={p} />
       </div>
       {p.mine ? (

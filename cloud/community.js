@@ -10,7 +10,7 @@ const editorial = JSON.stringify(
 );
 const week = 7 * 86400000;
 const rankings = {
-  trending: "recent DESC, recent_score DESC, listed DESC",
+  trending: "sponsored DESC, recent DESC, recent_score DESC, listed DESC",
   top: "average DESC, votes DESC, listed DESC",
   newest: "listed DESC",
 };
@@ -25,6 +25,7 @@ const collection = (binding, condition) => `with collection as (
  join accounts a on p.account_id=a.id and a.role!='suspended' where ${condition}
  union all select json_extract(value,'$.share'), value, null from json_each(${binding})
 )`;
+const patron = "(select name from patron_names n where n.account_id=p.account_id) patron";
 const tables = `from collection p
  left join community_ratings r on r.share=p.share
  left join accounts v on v.id=r.voter and v.role!='suspended'`;
@@ -42,6 +43,7 @@ export async function browse(sql, params) {
     `${collection("?5", listed)} select p.share, json_extract(p.data,'$.title') title,
   substr(json_extract(p.data,'$.messages[0].content'),1,180) excerpt,
   json_extract(p.data,'$.community') category,json_extract(p.data,'$.listedAt') listed,
+  ${patron},${order===rankings.trending ? "exists(select 1 from payments b where b.account_id=p.account_id and b.share=p.share and b.ends_at>?1+604800000)" : "0"} sponsored,
   ${stats} ${tables}
   where (?2='' or json_extract(p.data,'$.community')=?2)
   and instr(lower(json_extract(p.data,'$.title')||' '||json_extract(p.data,'$.messages')),lower(?3))>0
@@ -56,7 +58,7 @@ export async function browse(sql, params) {
 }
 export async function publicPrompt(sql, id, account) {
   const row = await sql(
-    `${collection("?4", "p.share=?3")} select p.data, p.account_id=?2 mine, max(case when r.voter=?2 then r.stars end) rating,${stats}
+    `${collection("?4", "p.share=?3")} select p.data, ${patron}, p.account_id=?2 mine, max(case when r.voter=?2 then r.stars end) rating,${stats}
  ${tables} where p.share=?3 group by p.share`,
     Date.now() - week,
     account || "",
@@ -72,6 +74,7 @@ export async function publicPrompt(sql, id, account) {
   if (community && listedAt)
     Object.assign(result, {
       category: community,
+      patron: row.patron,
       account,
       mine: !!row.mine,
       rating: row.rating,

@@ -1,3 +1,4 @@
+import {SupportDialogs,SupportSettings,Patron,Promote} from "./Support.jsx";
 import { prompts } from "./catalog.js";
 import { guides } from "./guides.js";
 import React, { useState as state, useEffect as effect, useRef } from "react";
@@ -910,7 +911,7 @@ function Devices({ db, refresh }) {
   const heading = useRef();
   const [help, showHelp] = state(null);
   effect(() => {
-    if (new URLSearchParams(location.search).has("devices")) {
+    if (new URLSearchParams(location.search).has("devices") || new URLSearchParams(location.search).has("receipt")) {
       heading.current.scrollIntoView();
       history.replaceState(null, "", "/library");
     }
@@ -1129,6 +1130,7 @@ function LibraryApp() {
   return <Workspace key={db.account} db={db} setDB={setDB} />;
 }
 function PromptBrowser({
+  db, open,
   results,
   name,
   saveStar,
@@ -1195,6 +1197,7 @@ function PromptBrowser({
               .filter(Boolean)
               .join(" · ")}
           </small>
+          {current.community && <Promote db={db} prompt={current} open={open} />}
           <Reader
             draft={[values, (values) => setDraft({ id: current.id, values })]}
 
@@ -1219,8 +1222,9 @@ function PromptBrowser({
   );
 }
 function Workspace({ db, setDB }) {
+  const [offer,open]=state(null);
   const [page, go] = state(
-      new URLSearchParams(location.search).has("devices")
+      new URLSearchParams(location.search).has("devices") || new URLSearchParams(location.search).has("receipt")
         ? "Settings"
         : "Overview",
     ),
@@ -1424,6 +1428,7 @@ function Workspace({ db, setDB }) {
           e.target.value = "";
         }}
       />
+      <SupportDialogs {...{api,Modal,db,setDB,offer,open}} paused={!!(edit||view||page==="Settings")}/>
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
         <h2>
@@ -1506,6 +1511,7 @@ function Workspace({ db, setDB }) {
           <Analytics list={list} />
         ) : page === "Settings" ? (
           <>
+            {db.support && <SupportSettings {...{api,db,setDB}}/>}
             <h3>Library data</h3>
             <div className="row wrap">
               {importButton}
@@ -1521,7 +1527,7 @@ function Workspace({ db, setDB }) {
               history.
             </p>
             <h3>Google account</h3>
-            <p>{db.email}</p>
+            <p>{db.email} {db.support?.patron && <Patron/>}</p>
             <p>
               <a href="/privacy">Privacy policy</a> ·{" "}
               <button onClick={async () => {
@@ -1635,7 +1641,7 @@ function Workspace({ db, setDB }) {
                 )}
               </div>
             )}
-            <PromptBrowser
+            <PromptBrowser db={db} open={open}
               key={page + tab}
               {...{
                 results,
@@ -1684,6 +1690,7 @@ function Workspace({ db, setDB }) {
                       .filter(Boolean)
                       .join(" · ")}
                   </small>
+                  <Promote db={db} prompt={p} open={open}/>
                   <footer>
                     {p.share && (
                       <>

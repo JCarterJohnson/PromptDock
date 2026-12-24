@@ -1,3 +1,4 @@
+import {enabled,start,support,webhook,patronName} from "./support.js";
 import { browse, publicPrompt, rate } from "./community.js";
 import { categories } from "../src/categories.js";
 import macZip from "../downloads/Cuebit-Mac.zip";
@@ -187,6 +188,7 @@ async function handle(r, env) {
   }
   const sql = (q, ...args) =>
     args.length ? env.DB.prepare(q).bind(...args) : env.DB.prepare(q);
+  if(post && path==="/api/stripe/webhook" && enabled(env))return webhook(r,env,sql);
   if (path === "/login" && post) return login(r, env, sql);
   if (url.searchParams.has("share") || url.searchParams.has("invite")) {
     if (["/", "/library", "/community", "/downloads", "/prompt-library"].includes(path))
@@ -243,6 +245,15 @@ async function handle(r, env) {
           'attachment; filename="Cuebit-' + device + '.zip"',
       },
     });
+  }
+  if(web && enabled(env)){
+    if(post && path==="/api/checkout")return start(env,sql,account,await r.json());
+    if(post && path==="/api/patron-name")return patronName(sql,account,await r.json());
+    if(r.method==="GET" && path==="/api/support"){
+      const receipt=url.searchParams.get("receipt");
+      const payment=receipt && await sql("SELECT share,paid_at FROM payments WHERE account_id=? AND session_id=?",account,receipt).first();
+      return json({...await support(sql,account),account,receipt:payment?.paid_at?(payment.share?"promotion":"tip"):null});
+    }
   }
   if (web && post && path === "/api/rate") {
     const { id, stars } = await r.json();
@@ -465,6 +476,7 @@ async function handle(r, env) {
     meta: JSON.parse(meta),
     prompts,
     email,
+    support: enabled(env) ? await support(sql,account) : null,
     owner: session.role === "owner",
     account,
     devices: devices.results.map((d) => d.kind),

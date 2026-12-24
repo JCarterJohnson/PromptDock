@@ -721,3 +721,14 @@ aside > button {
     padding-right: 40px;
   }
 }
+
+.supportBlock { max-width: 580px; margin: 1rem 0 2rem; }
+.supportBlock p { line-height: 1.55; overflow-wrap: anywhere; }
+.supportBlock button[aria-pressed=true] { color: #dbcaff; background: var(--selected); border-color: var(--accent); }
+.supportBlock .tipActions { gap: 12px; margin: 16px 0 8px; }
+.supportBlock .tipActions input { width: 125px; }
+.patronLine,.patronTag {display:inline-flex; align-items:center; flex-wrap:wrap; gap:7px; max-width:100%; overflow-wrap:anywhere;}
+.patronTag { color:#88f2dc; text-shadow:0 0 12px #41e9bf70; font-size:13px; font-weight:600; gap:5px;}
+.patronTag svg {width:13px;height:13px; filter:drop-shadow(0 0 4px #41e9bf60)}
+.site .sponsored { color:#d4c3ff; font-weight:600; }
+.site .cardMeta {flex-wrap:wrap}
