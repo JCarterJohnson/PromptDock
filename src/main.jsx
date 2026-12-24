@@ -34,7 +34,7 @@ import {
 import "./style.css";
 import { Site, Cover, Downloads, Directory, Rating } from "./Site";
 import { categories } from "./categories";
-import { Globe } from "lucide-react";
+import { Globe, Info } from "lucide-react";
 const website = "https://cuebit.iamjohncarter.workers.dev";
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
@@ -879,6 +879,7 @@ function Invitations({ db }) {
 }
 function Devices({ db, refresh }) {
   const heading = useRef();
+  const [help, showHelp] = state(null);
   effect(() => {
     if (new URLSearchParams(location.search).has("devices")) {
       heading.current.scrollIntoView();
@@ -903,26 +904,20 @@ function Devices({ db, refresh }) {
   return (
     <>
       <h3 ref={heading}>Downloads &amp; devices</h3>
-      <p>
-        Chrome and Comet use the same extension. Pair each browser separately to
-        sync both with your Mac and web library.
-      </p>
       {["Mac", "Chrome", "Comet"].map((device) => {
         const on = db.devices.includes(device);
         return (
           <article className="row wrap" key={device}>
-            <div className="device">
+            <div className="device row wrap">
               <strong>
                 {device === "Mac" ? "Mac menu bar app" : device + " extension"}
-              </strong>{" "}
-              · {on ? "Connected" : "Not connected"}
-              <small>
-                {device === "Mac"
-                  ? "Apple silicon · macOS 14+. Unzip and move Cuebit to Applications. macOS may block this locally signed build because it isn’t notarized."
-                  : "Unzip, open " +
-                    device.toLowerCase() +
-                    "://extensions, enable Developer mode, then choose Load unpacked and select the extension folder."}
-              </small>
+              </strong>
+              <Button
+                icon={Info}
+                label={device + " setup instructions"}
+                onClick={() => showHelp(device)}
+              />
+              <span>{on ? "Connected" : "Not connected"}</span>
             </div>
             <a
               className="clientDownload"
@@ -949,6 +944,37 @@ function Devices({ db, refresh }) {
           </article>
         );
       })}
+      {help && (
+        <Modal title={help + " setup"} close={() => showHelp(null)}>
+          {help === "Mac" ? (
+            <>
+              <p>
+                Requires Apple silicon and macOS 14 or later. Unzip Cuebit and
+                move it to Applications. macOS may block this locally signed
+                build because it isn’t notarized.
+              </p>
+              <p>
+                Choose Pair next to Mac and copy the key. Open the Cuebit menu
+                bar panel and choose Paste pairing key from the menu.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Chrome and Comet use the same extension. Unzip the download,
+                open {help.toLowerCase()}://extensions and enable Developer
+                mode. Choose Load unpacked and select the folder containing
+                manifest.json.
+              </p>
+              <p>
+                Pair each browser separately. Choose Pair next to {help}, copy
+                the key, then open Cuebit in {help}, paste the key and select
+                Connect.
+              </p>
+            </>
+          )}
+        </Modal>
+      )}
       {key && (
         <Modal title={"Pair " + key.device} close={() => set(null)}>
           <p>

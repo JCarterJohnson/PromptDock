@@ -504,9 +504,17 @@ pre {
 .device {
   flex: 1 1 19rem;
 }
-.device small {
-  display: block;
-  margin-top: 0.35em;
+.device span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.device button[aria-label] {
+  padding: 5px;
+  margin-left: -6px;
+  color: var(--muted);
+}
+.device button[aria-label]:hover {
+  color: var(--ink);
 }
 .clientDownload {
   display: inline-flex;
