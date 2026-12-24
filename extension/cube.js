@@ -29,19 +29,59 @@
     "all:initial;position:fixed;z-index:2147483646;display:none;width:28px;height:28px;";
   const root = anchor.attachShadow({ mode: "closed" });
   root.innerHTML = `<style>
-button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:#25242a;color:#b6b4c0;box-shadow:0 0 0 1px #8885;cursor:pointer;position:relative;padding:0}
-button:hover,button:focus-visible{color:#dfd5ff;outline:1px solid #baa3ff}
-svg{width:20px;height:20px}
-.active{color:#cfbbff;box-shadow:0 0 0 1px #b29aff,0 0 12px #a680ff77}
-.active:after{content:attr(data-count);position:absolute;right:-6px;top:-6px;font:600 10px/15px system-ui;width:15px;border-radius:50%;color:#1c152b;background:#ccbaff}
-@media(prefers-reduced-motion:no-preference){
-.active svg{animation:roll .6s ease-out}
-.active{animation:pulse 1.3s ease-out 2}
-}
-@keyframes roll{40%{transform:translateY(-4px) rotate(30deg)}100%{transform:rotate(120deg)}}
-@keyframes pulse{50%{box-shadow:0 0 0 3px #b29aff66,0 0 17px #b29affaa}}
+button{display:grid;place-items:center;width:28px;height:28px;appearance:none;border:0;outline:0;background:transparent;color:#bab7c6;cursor:pointer;position:relative;padding:0;overflow:visible}
+svg{width:23px;height:23px;filter:drop-shadow(0 1px 1px #0006);transform-origin:center}
+button:hover,button:focus-visible{color:#d6c5ff}
+button:focus-visible svg{stroke-width:2.5;filter:drop-shadow(0 0 3px #9567ff)}
+.active{color:#c1a5ff}
+.active svg{filter:drop-shadow(0 0 4px #a47aff99)}
+.active:after{content:attr(data-count);position:absolute;left:27px;bottom:2px;font:650 11px/15px system-ui;width:15px;border-radius:50%;color:#1c152b;background:#ccbaff}
+.rolling:after{animation:reveal 1.06s both}
+@keyframes reveal{0%,80%{opacity:0;transform:scale(.6)}94%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-color-scheme:light){button{color:#736e85}.active,button:hover,button:focus-visible{color:#794ede}}
 </style><button type="button" title="Open Cuebit" aria-label="Open Cuebit"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"><path d="M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/><path fill="currentColor" opacity=".35" d="M3 7l9-5 9 5-9 5Z"/></svg></button>`;
   const button = root.querySelector("button");
+  const icon = button.querySelector("svg");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let tumble;
+  function roll() {
+    if (reduced.matches) return;
+    // Two short hops out and a smaller rebound back to the original click target.
+    const poses = [
+      [0, 0, 0, 0, 1],
+      [0.09, -2, 1, -12, 0.94],
+      [0.24, 10, -9, 70, 1.09],
+      [0.38, 20, 0, 120, 0.96],
+      [0.49, 25, -4, 151, 1.03],
+      [0.58, 27, 0, 164, 1],
+      [0.73, 13, -7, 83, 1.06],
+      [0.86, 0, 0, 0, 0.96],
+      [0.93, -2, -2, -9, 1],
+      [1, 0, 0, 0, 1],
+    ];
+    tumble = icon.animate(
+      poses.map(([offset, x, y, a, scale]) => ({
+        offset,
+        transform:
+          "translate(" +
+          x +
+          "px," +
+          y +
+          "px) rotate(" +
+          a +
+          "deg) scale(" +
+          scale +
+          ")",
+        easing:
+          y < 0 ? "cubic-bezier(.38,0,.78,.65)" : "cubic-bezier(.2,.48,.56,1)",
+      })),
+      { duration: 1060 },
+    );
+    button.classList.add("rolling");
+    tumble.onfinish = tumble.oncancel = (event) => {
+      if (event.target === tumble) button.classList.remove("rolling");
+    };
+  }
   let field,
     ids = [],
     timer,
@@ -50,9 +90,12 @@ svg{width:20px;height:20px}
     enabled = false;
   function mark(matches) {
     const changed = ids.join() !== matches.join();
+    const newHit = matches.some((id) => !ids.includes(id));
     ids = matches;
     if (changed)
       chrome.runtime.sendMessage({ type: "cube:changed" }).catch(() => {});
+    if (!ids.length || newHit) tumble?.cancel();
+    if (newHit) roll();
     button.dataset.count = ids.length;
     button.classList.toggle("active", !!ids.length);
     button.title = ids.length
