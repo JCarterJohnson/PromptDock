@@ -66,6 +66,14 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
   private var pulse: Timer?
   private var syncing = false
 
+  private func showIdleCube() {
+    let icon = NSImage(systemSymbolName: "cube.fill", accessibilityDescription: "Cuebit")?
+      .withSymbolConfiguration(.init(pointSize: 14, weight: .regular))
+    icon?.isTemplate = true
+    item.button?.image = icon
+    item.button?.toolTip = "Cuebit (⌃⌥P)"
+  }
+
   func mark(_ ids: [String]) {
     guard ids != matches else { return }
     matches = ids
@@ -73,8 +81,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     pulse = nil
     guard let button = item.button else { return }
     if ids.isEmpty {
-      button.image = NSImage(systemSymbolName: "text.quote", accessibilityDescription: "Cuebit")
-      button.toolTip = "Cuebit (⌃⌥P)"
+      showIdleCube()
       return
     }
     let label = ids.count == 1 ? "1 matching prompt in Cuebit" : "\(ids.count) matching prompts in Cuebit"
@@ -158,9 +165,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
       return
     }
     item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    item.button?.image = NSImage(
-      systemSymbolName: "text.quote", accessibilityDescription: "Cuebit")
-    item.button?.toolTip = "Cuebit (⌃⌥P)"
+    showIdleCube()
     item.button?.target = self
     item.button?.action = #selector(toggle)
     suggestions.configure(self)
