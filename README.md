@@ -1,79 +1,85 @@
+<img src="public/cuebit-cube.png" alt="" width="48" height="48">
+
 # Cuebit
 
-[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
+Save a prompt once, then find it on the web, in Chrome or Comet, or from your Mac menu bar.
 
-## Invite someone
+[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) · [My library](https://cuebit.iamjohncarter.workers.dev/library) · [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1) · [Community](https://cuebit.iamjohncarter.workers.dev/community)
 
-As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Send invite**. Cuebit saves access and sends a Google sign-in link via Resend. If delivery is unconfirmed, the invitation remains valid. Choose **Resend** or **Copy invite**. A successful send means the provider accepted the email.
+**Cuebit is invite-only.** Anyone can try the [homepage demo](https://cuebit.iamjohncarter.workers.dev/) or browse Community. To save prompts or download the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
 
-The recipient chooses **Continue with Google**. Only a verified matching email can claim a pending invitation. Case differences are ignored, but aliases are distinct. First sign-in consumes the invitation and binds the new private library to that Google account. Forwarding the site URL does not grant access. No additional Google Cloud test-user entry is needed for this basic sign-in flow.
+## Save your first prompt
 
-- **Cancel invite** removes an unused invitation.
-- **Suspend** blocks sign-in, invalidates existing sessions and device keys, and pauses that member’s public links. Their library stays intact.
-- **Restore** reopens access for the same Google account and makes its previously published links available again. The member must sign in and pair devices again.
+1. Open [My library](https://cuebit.iamjohncarter.workers.dev/library) and sign in with the Google account that received your invitation.
+2. Choose **New prompt**. Give it a title like **Meeting summary** and paste the example below into the message field.
+3. Leave **Visibility** set to **Private** and select **Save prompt**.
+4. Open the prompt and fill in the notes field. Copy the result into your chat and review it before sending.
 
-Only the owner's signed-in web session can manage the list. The list shows email and membership status without exposing private libraries.
+> Summarize these meeting notes in three bullets. List each action, its owner and its deadline. Flag missing details instead of guessing.
+>
+> {{notes}}
 
-## Everyday use
+Your library starts empty. Create your own folders under **Libraries**, star favorites, or browse **Templates**. You can use the website on its own. Sync requires an internet connection.
 
-- **Website** — Create or edit prompts, choose an optional library, add tags or notes, and manage history. The Libraries page supports pinning, renaming, reordering and removing groups. Use Settings to import or export JSON. Backup files include private notes and history. Imports create private copies.
-- **Templates** — Type `{{topic}}` or select text and choose Variable. Fill the fields when using a prompt. Optimize copies a request to use with your own AI assistant.
-- **Mac** — Launch Cuebit from Applications and use the cube menu icon or **Control + Option + P**. Choose a prompt, fill any variables and copy it. Press **Command + V** in the destination. Optional Accessibility permission enables a Paste button targeting the previous app. It uses the clipboard and never presses Return.
-- **Desktop suggestions** are off by default on each Mac. Open Cuebit with Control + Option + P, select Desktop suggestions, choose Turn On and allow Cuebit under System Settings → Privacy & Security → Accessibility. Select Turn Off in the same panel to stop matching. Only the frontmost ChatGPT, Claude, Gemini or Perplexity desktop client is eligible. Cuebit checks the focused editor, including unlabeled multiline inputs, so some non-chat editors can also match. Apps that hide their draft from macOS Accessibility cannot trigger suggestions. Drafts stay in memory on the Mac. Cuebit uses the bundled extension matcher and refreshes the paired library every two minutes while a supported client is active. A purple cube pulses on matches (steady with Reduce Motion). Open the panel to see up to three suggested prompts. Only using a prompt affects stats.
-- **Chrome and Comet** — Focus a text box and open Cuebit from Extensions or **Option + Shift + P**. The toolbar and shortcut open the native side panel in Chrome 116+ and compatible Comet versions. Use searches and inserts prompts. Add saves private prompts. Settings manages pairing. Choose Insert into page or Copy. After switching tabs, invoke Cuebit on the destination tab to grant insertion access. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
-- **Sync** — The website refreshes when focused. The panel fetches on open and refreshes the Use list on focus or manual refresh. The Mac fetches on open and offers Refresh in its menu. Both clients can read prompts and record usage. Browser pairings can also append private prompts. Editing existing prompts and publishing require a Google web session.
+## Install Chrome or Comet
 
-## Local prompt suggestions
+[Installation overview](https://cuebit.iamjohncarter.workers.dev/downloads) · [Get the extension](https://cuebit.iamjohncarter.workers.dev/library?devices=1)
 
-Cuebit 1.3 adds a cube above supported web chat composers. The Settings tab in the side panel has a switch for automatic suggestions. The approved host list is in extension/manifest.json. Reload existing chat tabs after installing. The cube runs in browser pages only.
+Cuebit currently installs manually. Chrome 116 or newer and compatible Comet versions use the same extension.
 
-Cuebit uses your existing pairing to fetch the saved library on chat activation and after library updates. It keeps a word index in extension session storage. After a pause in typing, the content script passes normalized terms from the composer to the local extension worker. Drafts are never included in a network request by Cuebit. The chat site itself still controls its own editor.
+1. In **Downloads & devices**, choose **Download ZIP** beside your browser. Unzip it and keep the extracted folder somewhere permanent.
+2. Enter `chrome://extensions` in Chrome or `comet://extensions` in Comet. Turn on **Developer mode** and choose **Load unpacked**.
+3. Select the **extension** folder containing `manifest.json`. If you see the **icons** folder alongside that file, you're in the right place. Select the current folder.
+4. In [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1), select **Pair** beside that browser, then **Copy pairing key**. Keep this key private.
+5. Open **Extensions → Cuebit**, paste the key, and choose **Connect**. Pin the purple cube for quicker access.
+6. Refresh any chat pages you already had open. Check that **Meeting summary** appears in the **Use** tab.
 
-Matching requires at least two distinct terms. Title coverage, adjacent words, common synonyms and term rarity influence the top three results. This is a heuristic, particularly for non-English drafts. Click the cube to open the Use tab. Nothing is inserted or submitted automatically. Changes to a site's composer markup can require a selector update in extension/cube.js.
+**Using both browsers?** Load the same folder in each one. Pair Chrome with the Chrome key and Comet with the Comet key. Leave the first browser connected.
 
-For unpacked updates, replace files in place, use Settings → Reload extension in both browsers and reload existing chat pages. Keep the same installed folder to preserve the pairing.
+### Use the side panel
 
-## Publishing
+- Open the cube or press **Option + Shift + P** on Mac (**Alt + Shift + P** on Windows). Search under **Use** or choose **Add → Save private prompt**.
+- Hover over a row and click the overlapping squares to copy the full template with its placeholders. Open the row first to fill in variables.
+- To insert a prompt, focus the chat box, open Cuebit from that tab and choose **Insert into page**. Use **Copy** if the editor blocks insertion.
+- **Settings → Show the suggestion cube on AI sites** controls automatic suggestions. It starts on. The cube lights up when your draft resembles a saved prompt. Click it to see up to three suggestions. Nothing is sent automatically.
 
-The homepage at / has a self-contained sample library. Open /library for the private workspace, /downloads for installation instructions and /community to explore public prompts.
+## Install the Mac app
 
-New prompts default to **Private**. In the editor, choose **Link only** for an unlisted URL or **Community** and a category for public discovery. Save, then choose **Copy public link** in Published. Anyone with the URL can read the title and messages and fill variables. Check these fields for private material. Notes, history, tags and usage stay private. Switching to Link only removes the listing and keeps the URL. Private revokes the URL. Copies already made cannot be revoked.
+Requires Apple silicon and macOS 14 or later. This build is locally signed and isn’t notarized. If macOS blocks it, you can keep using the web library.
 
-Each signed-in member can rate another member’s listed prompt from one to five stars. Changing the score updates one vote. Trending ranks by distinct ratings first made in the past seven days, then their average. Top all time ranks by average, then vote count. Newest ranks by listing date. All three support category filters and search.
+1. In [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1), choose **Download ZIP** beside **Mac menu bar app**. Unzip it, move Cuebit to Applications and launch it.
+2. On the website select **Pair** beside Mac, then **Copy pairing key**.
+3. Press **Control + Option + P** or click the menu bar cube. Choose **… → Paste pairing key**. Your prompts should appear.
+4. Hover over a prompt to quick-copy it, or open it to fill in variables. Press **Command + V** to paste. The optional Paste button requires Accessibility access.
 
-Existing deployments should apply cloud/migrate-community.sql to D1 before deploying. Existing links remain unlisted.
+**Desktop suggestions are off by default.** To enable them, open the cube → **Desktop suggestions → Turn On**. Allow Cuebit in **System Settings → Privacy & Security → Accessibility**. Use the same Cuebit control to turn suggestions off.
 
-## Pairing and installation
+In ChatGPT, Claude, Gemini or Perplexity, the menu cube turns purple and pulses when a prompt matches. With Reduce Motion it stays still. Open Cuebit to see matches first. Some apps hide their drafts from macOS. Unlabeled multiline editors in those apps can also trigger matches.
 
-Signed-in members can download the ZIPs directly under Settings → Downloads & devices. To replace a device, sign in to the website and go to Settings → Downloads & devices. Disconnect the previous pairing, select Pair, and copy the key. Mac, Chrome and Comet each have an independent key per account. Replacing one leaves the others connected. Existing deployments must apply cloud/migrate-browsers.sql once before updating the Worker. Existing pairings retain their original names. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
+## Privacy and sharing
 
-- **Mac** — Unzip the locally signed app into Applications. It targets Apple silicon and macOS 14 or later. It is not Apple-notarized. In the menu bar panel use the ellipsis → Paste pairing key. The device key is stored in the current user's Application Support/PromptDock directory.
-- **Chrome and Comet** — Keep the unpacked extension directory in a permanent location. At chrome://extensions or comet://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the matching browser key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
+Cuebit syncs saved prompts and usage with your paired account. Draft matching runs locally in the browser or on your Mac. Cuebit doesn’t send your chat draft to a matching service. The chat app still handles its own editor. Matches use multiple terms, phrases and common synonyms, so suggestions may vary by wording and language.
 
-## Build and deploy
+| Visibility | Who can read the prompt title and messages? |
+| --- | --- |
+| Private | Only you in your library |
+| Link only | Anyone with the link |
+| Community | Anyone browsing or searching Community |
 
-The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, SwiftUI/AppKit app and a Manifest V3 extension. The dashboard URL is set in mac/main.swift and extension/popup.js. Neither distribution includes personal keys or the database.
+Choose visibility in the editor. For **Community**, select a category. Save, then use **Published → Copy public link**. Check the title and messages for personal details first. Notes, history, tags and usage stay private. Returning to Private disables the public link. Other people may already have copies.
 
-1. Use Node 22.14+ with npm. Run `npm ci` and `npm run build`. Output goes to dist and build/worker.mjs.
-2. For a **fresh** installation only, create a Cloudflare D1 database and run cloud/schema.sql once. The deployed database is already initialized. Never initialize it again for a code update.
-3. In Google Auth Platform, use a Web client in Testing mode. Register the exact HTTPS origin and the same origin with /login as the redirect URI. Add only the owner as a tester. An empty database permits the configured owner to sign in first with a verified Google email. Returning users are identified by the Google subject, even if their email changes.
-4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
-5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
+Browse **Trending**, **Top all time** or **Newest** by category. Signed-in members can rate other members’ prompts. **Analytics** tracks usage. Seeing a suggestion alone doesn’t count as a use.
 
-Set CUEBIT_RESEND_API_KEY as an encrypted Worker secret using a sending-only key for cuebit.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
+## Common questions
 
-The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
+**My invitation didn’t work.** Check the exact Google email, including any alias. Ask the sender to check your invitation or resend the email.
 
-## Account boundaries and registration
+**My prompts aren’t showing up.** Check the website account, clear search and Favorites filters, then refresh the side panel or use **… → Refresh** on Mac. Signing out on the web leaves paired devices connected. Revoke a lost key in **Downloads & devices** by disconnecting only that device. Pair it again for a new key.
 
-The deployed Worker and deployment script set REGISTRATION_OPEN to false. After initial owner setup, only existing active accounts and invited addresses can sign in. Google OAuth remains in Testing. New accounts start empty. Opening registration and changing GitHub visibility are separate decisions.
+**How do I update?** Replace the contents of the existing extension folder, select **Settings → Reload extension** in each browser, then refresh your chat tabs. For Mac, quit Cuebit and replace the app in Applications with the new download.
 
-A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. The server issues share IDs and exposes only the title and message roles and contents for link-only prompts. Community also exposes the category, listing time and aggregate ratings.
+**Can I back up my prompts?** Use **Settings → Export library**. The file includes private notes and history. **Import JSON** creates private copies.
 
-The live database has already been migrated, including cloud/migrate-invitations.sql for the owner role and invite list. Fresh installs use only cloud/schema.sql. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.
+---
 
-## Website addresses
-
-The public Cuebit Worker forwards requests directly to the original promptdock Worker through its LIBRARY service binding. Both hostnames serve the same release and D1 database. Deploy the main app with the existing script. The cuebit entry point in cloud/entry.mjs only needs deployment when its routing changes. Keep workers.dev enabled for both Workers and leave preview URLs off.
-
-Authorize both https://cuebit.iamjohncarter.workers.dev and https://promptdock.iamjohncarter.workers.dev on the same Google web client as JavaScript origins. Add each origin followed by /login as an authorized redirect URI. Browser sessions are independent on each host. Existing device keys and published links work on either host.
+[Invite members and manage access](docs/administration.md#invite-someone) · [Build and deploy](docs/administration.md#build-and-deploy) · [Chrome Web Store release guide](docs/chrome-web-store.md)
