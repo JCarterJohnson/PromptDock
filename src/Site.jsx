@@ -671,6 +671,21 @@ export function Guide() {
           menu bar and browser side panel. On supported chat sites, the
           extension matches your draft locally.
         </p>
+        <h2>How to reuse a prompt in ChatGPT and Claude</h2>
+        <p>
+          Save the meeting summary template above in your <a href="/library">library</a>.
+          Fill in the notes field with the Friday launch example, check the
+          preview and copy the completed prompt. Paste it into a new chat in
+          each app. Compare how each answer handles Maya’s missing deadline.
+          Next week, replace the notes and keep the same instructions.
+        </p>
+        <p>
+          To find the template without leaving a chat,{" "}
+          <a href="/downloads">pair the browser extension or Mac app</a>.
+          Search for “Meeting summary” in the side panel or Mac menu bar.
+          On supported sites, you can also click the glowing cube above your
+          draft to see suggested prompts.
+        </p>
         <h2>Who can see my prompts?</h2>
         <p>
           New prompts are private by default. Anyone with a link-only URL can

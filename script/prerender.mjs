@@ -27,7 +27,7 @@ const pages = [
     "/",
     Cover,
     "Cuebit – AI Prompt Manager for Mac, Chrome and Comet",
-    "Organize AI prompts in private libraries, fill in variables and reuse prompts across the web, Mac and browser. Try the demo without signing in.",
+    "Private AI prompt storage for your Mac menu bar and browser. Save templates, fill in variables and get local suggestions as you type. Try Cuebit without signing in.",
   ],
   [
     "/prompt-library",
@@ -81,6 +81,13 @@ for (const [path, component, title, description] of pages) {
         }
       : {}),
   };
+  const website = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Cuebit",
+    alternateName: ["GetCuebit", "getcuebit.com"],
+    url: base + "/",
+  };
   writeFileSync(
     file,
     markup.replace(
@@ -95,7 +102,7 @@ for (const [path, component, title, description] of pages) {
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${base}/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
+<script type="application/ld+json">${JSON.stringify(path === "/" ? [website, schema] : schema)}</script>`,
     ),
   );
 }
