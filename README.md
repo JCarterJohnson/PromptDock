@@ -4,7 +4,7 @@
 
 Save a prompt once, then find it on the web, in Chrome or Comet, or from your Mac menu bar.
 
-[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) · [My library](https://cuebit.iamjohncarter.workers.dev/library) · [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1) · [Community](https://cuebit.iamjohncarter.workers.dev/community)
+[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) · [My library](https://cuebit.iamjohncarter.workers.dev/library) · [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1) · [Community](https://cuebit.iamjohncarter.workers.dev/community) · [Privacy](https://cuebit.iamjohncarter.workers.dev/privacy)
 
 **Cuebit is invite-only.** Anyone can try the [homepage demo](https://cuebit.iamjohncarter.workers.dev/) or browse Community. To save prompts or download the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
 

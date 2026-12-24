@@ -9,9 +9,9 @@
 1. [Register as a developer](https://developer.chrome.com/docs/webstore/register) with an account you intend to keep. Google charges a one-time registration fee. Enable two-step verification.
 2. [Package the extension](https://developer.chrome.com/docs/webstore/prepare). From the repository root on Mac, run the commands below. The website ZIP is for manual installation and wraps everything in an extension folder. The store package needs manifest.json at the top level.
 3. Check the name, version and permissions in [manifest.json](../extension/manifest.json). For future updates, increase the manifest version before packaging. Use the existing store item for updates.
-4. Use a separate, invited demo account with fictional prompts. Capture at least one [store screenshot](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) at 1280 × 800 or 640 × 400. Show the real side panel with sample prompts. Remove account details, bookmarks and private chats from view. Use the [128 px cube](../extension/icons/128.png) for the store icon.
-5. Publish a privacy policy at a publicly readable HTTPS address. Include a monitored support contact, what is collected, why, who processes it, retention, deletion and access revocation. Confirm these details with the operator. The signed-in library and private README are unsuitable policy URLs.
-6. Test the exact unpacked store ZIP in a clean browser profile. Use the demo account’s Chrome pairing. Each account has one Chrome slot, so use a separate account from your everyday library.
+4. Use the [store images](store/) with fictional content only. The three 1280 × 800 screenshots show the side panel, prompt preview and private editor. The small tile is 440 × 280 and the marquee is 1400 × 560. Use the [128 px cube](../extension/icons/128.png) as the store icon.
+5. The [privacy policy](https://cuebit.iamjohncarter.workers.dev/privacy) is public. It covers device pairing, draft matching, synced data, account controls and privacy requests.
+6. Reviewers have an isolated member library with eight sample prompts across Work, Writing and Research. The Chrome key is stored privately outside this repository. To revoke the reviewer's access, suspend the chrome-review@cuebit.invalid member in Settings. This label cannot receive email.
 
 ```sh
 mkdir -p build
@@ -51,7 +51,7 @@ Review [Google’s privacy fields](https://developer.chrome.com/docs/webstore/cw
 | clipboardWrite | Copies a prompt when the user clicks Copy. |
 | Listed chat sites | Finds the composer, reads draft text for local matching and displays the cube. See the manifest for the exact list. |
 
-The extension sends the pairing credential to Cuebit to fetch prompts and libraries, save prompts and record uses. Matching runs in bundled JavaScript. Normalized draft terms stay inside the extension. Distinguish local processing from synced account content. Do not claim that Cuebit handles no user data. Check the service’s handling of Google account information, Cloudflare hosting and Resend invitations when writing the policy.
+The extension sends the pairing credential to Cuebit to fetch prompts and libraries, save prompts and record uses. Matching runs in bundled JavaScript. Normalized draft terms stay inside the extension. Distinguish local processing from synced account content. Do not claim that Cuebit handles no user data. The hosted library uses Google sign-in, Cloudflare and Resend. The extension handles authentication information, user-provided content and prompt usage. Its code runs from the uploaded package.
 
 ## Submit and verify
 

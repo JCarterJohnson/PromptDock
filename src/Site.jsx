@@ -37,6 +37,7 @@ export function Site({ children }) {
         <a href="/community">Community</a>
         <a href="/downloads">Downloads</a>
         <a href="/library">Library</a>
+        <a href="/privacy">Privacy</a>
       </footer>
     </div>
   );

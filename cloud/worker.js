@@ -247,6 +247,23 @@ async function handle(r, env) {
       );
     return json(await publicPrompt(sql, id, account));
   }
+  if (web && post && path === "/api/privacy") {
+    const result = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + env.CUEBIT_RESEND_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: "Cuebit <invites@cuebit.topoviz.org>",
+        to: [env.OWNER_EMAIL],
+        reply_to: email,
+        subject: "Cuebit privacy request",
+        text: email + " requested a privacy follow-up. Reply to confirm their request before making any changes.",
+      }),
+    });
+    return result.ok ? json({ sent: true }) : fail("Request failed.", 502);
+  }
   if (path === "/api/invitations" && (post || r.method === "GET")) {
     if (!web || session.role !== "owner")
       return fail("Only the owner can manage invitations.", 403);

@@ -737,6 +737,7 @@ function SignIn({ client }) {
           : "Sign in with your invited Google account."}
       </p>
       <div ref={ref} />
+      <p><a href="/privacy">Privacy policy</a></p>
       {error && (
         <button onClick={() => location.reload()}>Retry Google sign-in</button>
       )}
@@ -1517,6 +1518,19 @@ function Workspace({ db, setDB }) {
             </p>
             <h3>Google account</h3>
             <p>{db.email}</p>
+            <p>
+              <a href="/privacy">Privacy policy</a> ·{" "}
+              <button onClick={async () => {
+                if (!confirm("Email the Cuebit owner your account address for a privacy follow-up?")) return;
+                try {
+                  const result = await api("privacy", {}, db.account);
+                  if (result.login) return location.reload();
+                  alert("Request sent. Watch your email for a reply.");
+                } catch {
+                  alert("Could not confirm your request. Contact the person who invited you.");
+                }
+              }}>Contact Cuebit about privacy</button>
+            </p>
             <button
               onClick={async () => {
                 await api("logout", {}, db.account);
