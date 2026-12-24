@@ -1,6 +1,18 @@
 # PromptDock
 
-[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the owner account. Registration is closed. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
+[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
+
+## Invite someone
+
+As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Invite**. Share the regular PromptDock URL or choose **Copy invite** or **Draft email**. Email drafts open in your mail app for review. PromptDock does not send mail automatically.
+
+The recipient chooses **Continue with Google**. Only a verified matching email can claim a pending invitation. Case differences are ignored, but aliases are distinct. First sign-in consumes the invitation and binds the new private library to that Google account. Forwarding the site URL does not grant access. No additional Google Cloud test-user entry is needed for this basic sign-in flow.
+
+- **Cancel invite** removes an unused invitation.
+- **Suspend** blocks sign-in, invalidates existing sessions and device keys, and pauses that member’s public links. Their library stays intact.
+- **Restore** reopens access for the same Google account and makes its previously published links available again. The member must sign in and pair devices again.
+
+Only the owner's signed-in web session can manage the list. The list shows email and membership status without exposing private libraries.
 
 ## Everyday use
 
@@ -35,8 +47,8 @@ The current deployment uses workers.dev and D1. No domain purchase or paid upgra
 
 ## Account boundaries and registration
 
-The deployed Worker and deployment script set REGISTRATION_OPEN to false. Once the first account exists, only existing Google subjects can sign in while registration is closed. Google OAuth remains in Testing. New accounts start empty when registration is enabled. Opening registration and changing GitHub visibility are separate decisions.
+The deployed Worker and deployment script set REGISTRATION_OPEN to false. After initial owner setup, only existing active accounts and invited addresses can sign in. Google OAuth remains in Testing. New accounts start empty. Opening registration and changing GitHub visibility are separate decisions.
 
 A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. Published URLs are the sole public read path for prompt data. The server issues the share ID and returns only the title and message roles and contents.
 
-The live database has already been migrated. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.
+The live database has already been migrated, including cloud/migrate-invitations.sql for the owner role and invite list. Fresh installs use only cloud/schema.sql. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.

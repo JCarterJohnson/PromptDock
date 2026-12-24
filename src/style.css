@@ -553,3 +553,28 @@ main.signin {
   font-size: 1rem;
   margin-bottom: 1.5rem;
 }
+.invites input,
+.invites .person {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.invites small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.2em;
+}
+.invites [role="status"] {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.invites [role="status"]:empty {
+  display: none;
+}
+.invites form {
+  margin-bottom: 1rem;
+  max-width: 36rem;
+}
+.signin p {
+  max-width: 32rem;
+}

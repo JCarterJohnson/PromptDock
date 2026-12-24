@@ -46,50 +46,102 @@ async function login(r, env, sql) {
   }
   if (claims.email_verified !== true || !claims.email)
     return fail("Verified Google email required.", 403);
-  // Only an empty deployment may bootstrap its initial owner by email.
-  // All returning users are identified by Google's immutable subject.
-  const email = claims.email.toLowerCase();
-  let account = await sql(
-    "SELECT id FROM accounts WHERE google_sub=?",
-    claims.sub,
-  ).first("id");
-  if (!account) {
-    const open = env.REGISTRATION_OPEN === "true";
-    const bootstrap = email === env.OWNER_EMAIL.toLowerCase();
-    account = await sql(
-      "INSERT INTO accounts(google_sub,email) SELECT ?,? WHERE ? OR (? AND NOT EXISTS(SELECT 1 FROM accounts)) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email RETURNING id",
+  const email = claims.email.trim().toLowerCase();
+  const token = crypto.randomUUID() + crypto.randomUUID(),
+    age = 30 * 86400,
+    now = Date.now();
+  // Admission, invitation consumption and session creation share one transaction.
+  const result = await env.DB.batch([
+    sql(
+      "INSERT INTO accounts(google_sub,email,role) SELECT ?,?,'owner' WHERE ? AND NOT EXISTS (SELECT 1 FROM accounts)",
       claims.sub,
       email,
-      Number(open),
-      Number(bootstrap),
-    ).first("id");
-    if (!account)
-      return fail(
-        "Registration is closed. Sign in with an existing account.",
-        403,
-      );
-  }
-  const token = crypto.randomUUID() + crypto.randomUUID(),
-    age = 30 * 86400;
-  await env.DB.batch([
-    sql("UPDATE accounts SET email=? WHERE id=?", email, account),
-    sql(
-      "DELETE FROM account_access WHERE account_id=? AND expires<=?",
-      account,
-      Date.now(),
+      Number(email === env.OWNER_EMAIL.toLowerCase()),
     ),
     sql(
-      "INSERT INTO account_access(digest,account_id,kind,expires) VALUES (?,?,?,?)",
+      "INSERT INTO accounts(google_sub,email) SELECT ?,? WHERE (? OR EXISTS(SELECT 1 FROM invitations WHERE email=?)) ON CONFLICT(google_sub) DO NOTHING",
+      claims.sub,
+      email,
+      Number(env.REGISTRATION_OPEN === "true"),
+      email,
+    ),
+    sql(
+      "DELETE FROM invitations WHERE email=? AND EXISTS(SELECT 1 FROM accounts WHERE google_sub=? AND role='member')",
+      email,
+      claims.sub,
+    ),
+    sql(
+      "UPDATE accounts SET email=? WHERE google_sub=? AND role!='suspended'",
+      email,
+      claims.sub,
+    ),
+    sql(
+      "DELETE FROM account_access WHERE expires<=? AND account_id=(SELECT id FROM accounts WHERE google_sub=?)",
+      now,
+      claims.sub,
+    ),
+    sql(
+      "INSERT INTO account_access(digest,account_id,kind,expires) SELECT ?,id,'web',? FROM accounts WHERE google_sub=? AND role!='suspended'",
       await digest(token),
-      account,
-      "web",
-      Date.now() + age * 1000,
+      now + age * 1000,
+      claims.sub,
     ),
   ]);
+  if (!result.at(-1).meta.changes)
+    return new Response(null, {
+      status: 303,
+      headers: { Location: "/?invite=required" },
+    });
   return new Response(null, {
     status: 303,
     headers: { Location: "/", "Set-Cookie": sessionCookie(token, age) },
   });
+}
+async function invitations(r, env, sql) {
+  if (r.method === "POST") {
+    const { action, email: input, id } = await r.json();
+    const email = typeof input === "string" ? input.trim().toLowerCase() : "";
+    if (action === "invite") {
+      if (
+        email.length > 254 ||
+        !/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(email)
+      )
+        return fail("Enter the email address used to sign in to Google.");
+      const saved = await sql(
+        "INSERT OR IGNORE INTO invitations(email) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE email=?)",
+        email,
+        email,
+      ).run();
+      if (!saved.meta.changes)
+        return fail(
+          "This address is already listed. Check pending invitations and members.",
+          409,
+        );
+    } else if (action === "cancel") {
+      await sql("DELETE FROM invitations WHERE email=?", email).run();
+    } else if (action === "suspend" && id) {
+      await env.DB.batch([
+        sql(
+          "UPDATE accounts SET role='suspended' WHERE id=? AND role='member'",
+          id,
+        ),
+        sql(
+          "DELETE FROM account_access WHERE account_id=? AND EXISTS(SELECT 1 FROM accounts WHERE id=? AND role='suspended')",
+          id,
+          id,
+        ),
+      ]);
+    } else if (action === "restore" && id) {
+      await sql(
+        "UPDATE accounts SET role='member' WHERE id=? AND role='suspended'",
+        id,
+      ).run();
+    } else return fail("Invalid invitation action");
+  }
+  const rows = await sql(
+    "SELECT email,NULL AS id,'pending' AS status FROM invitations UNION ALL SELECT email,id,role AS status FROM accounts WHERE role!='owner' ORDER BY email",
+  ).all();
+  return json({ people: rows.results });
 }
 async function handle(r, env) {
   const url = new URL(r.url),
@@ -104,7 +156,7 @@ async function handle(r, env) {
     const id = url.searchParams.get("id");
     if (!id) return fail("Missing link", 404);
     const data = await sql(
-      "SELECT data FROM account_prompts WHERE share=?",
+      "SELECT data FROM account_prompts p JOIN accounts a ON a.id=p.account_id WHERE share=? AND a.role!='suspended'",
       id,
     ).first("data");
     if (!data) return fail("Unpublished", 404);
@@ -122,7 +174,7 @@ async function handle(r, env) {
   const session =
     hash &&
     (await sql(
-      "SELECT t.kind,a.id,a.email FROM account_access t JOIN accounts a ON a.id=t.account_id WHERE t.digest=? AND t.expires>?",
+      "SELECT t.kind,a.id,a.email,a.role FROM account_access t JOIN accounts a ON a.id=t.account_id WHERE t.digest=? AND t.expires>? AND a.role!='suspended'",
       hash,
       Date.now(),
     ).first());
@@ -139,6 +191,11 @@ async function handle(r, env) {
       (web && r.headers.get("Origin") !== url.origin))
   )
     return fail("Invalid origin or content type", 403);
+  if (path === "/api/invitations" && (post || r.method === "GET")) {
+    if (!web || session.role !== "owner")
+      return fail("Only the owner can manage invitations.", 403);
+    return invitations(r, env, sql);
+  }
   if (post && web && path === "/api/logout") {
     await sql(
       "DELETE FROM account_access WHERE account_id=? AND digest=?",
@@ -280,6 +337,7 @@ async function handle(r, env) {
     meta: JSON.parse(meta),
     prompts,
     email,
+    owner: session.role === "owner",
     account,
     devices: devices.results.map((d) => d.kind),
   });

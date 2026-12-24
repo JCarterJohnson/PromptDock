@@ -657,12 +657,176 @@ function SignIn({ client }) {
     <main className="signin">
       <Layers />
       <h1>PromptDock</h1>
-      <p>Sign in to your private prompt library.</p>
+      <p>
+        {new URLSearchParams(location.search).get("invite") === "required"
+          ? "Access is by invitation. Choose the Google account that was invited or ask the owner for access."
+          : "Sign in to your private prompt library."}
+      </p>
       <div ref={ref} />
       {error && (
         <button onClick={() => location.reload()}>Retry Google sign-in</button>
       )}
     </main>
+  );
+}
+function Invitations({ db }) {
+  const [people, list] = state([]),
+    [address, edit] = state(""),
+    [busy, wait] = state(false),
+    [notice, notify] = state("");
+  effect(() => {
+    let active = true;
+    api("invitations")
+      .then((result) => {
+        if (active && result.people) list(result.people);
+      })
+      .catch((e) => {
+        if (active) notify(e.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [db]);
+  async function change(action, { email, id }) {
+    if (
+      action === "suspend" &&
+      !confirm(
+        "Suspend " +
+          email +
+          "? This signs them out, disconnects their devices and pauses public links. Their library is preserved.",
+      )
+    )
+      return;
+    wait(true);
+    notify("");
+    try {
+      const result = await api(
+        "invitations",
+        { action, email, id },
+        db.account,
+      );
+      if (result.login) {
+        location.reload();
+        return;
+      }
+      list(result.people);
+      if (action === "invite") {
+        edit("");
+        notify(
+          "Access granted to " +
+            email.trim().toLowerCase() +
+            ". Copy the invitation or open an email draft below.",
+        );
+      } else
+        notify(
+          {
+            cancel: "Invitation canceled.",
+            suspend: "Access suspended.",
+            restore:
+              "Access restored. They can sign in again and reconnect devices.",
+          }[action],
+        );
+    } catch (e) {
+      notify(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <section className="invites">
+      <h3>Invitations</h3>
+      <p>
+        Only invited Google accounts can join. Each person gets a private
+        library. Adding an address doesn’t send email.
+      </p>
+      <form
+        className="row wrap"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change("invite", { email: address });
+        }}
+      >
+        <input
+          aria-label="Google account email"
+          placeholder="Google account email"
+          type="email"
+          autoComplete="off"
+          maxLength={254}
+          value={address}
+          required
+          onChange={(e) => edit(e.target.value)}
+        />
+        <button disabled={busy} className="primary">
+          <Plus />
+          Invite
+        </button>
+      </form>
+      <p role="status">{notice}</p>
+      {people.map((person) => {
+        const { email, status } = person;
+        const message =
+          "You’re invited to PromptDock. Open " +
+          location.origin +
+          "/ and sign in with " +
+          email +
+          " using Google to start your private prompt library.";
+        return (
+          <article className="row wrap" key={person.id || email}>
+            <div className="person">
+              {email}
+              <small>
+                {
+                  {
+                    pending: "Invited",
+                    member: "Active",
+                    suspended: "Suspended",
+                  }[status]
+                }
+              </small>
+            </div>
+            {status === "pending" ? (
+              <>
+                <button
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(message);
+                    notify("Invitation copied.");
+                  }}
+                >
+                  <Copy />
+                  Copy invite
+                </button>
+                <button
+                  onClick={() => {
+                    location.href =
+                      "mailto:" +
+                      encodeURIComponent(email) +
+                      "?subject=PromptDock%20invitation&body=" +
+                      encodeURIComponent(message);
+                  }}
+                >
+                  Draft email
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => change("cancel", person)}
+                >
+                  Cancel invite
+                </button>
+              </>
+            ) : (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  change(status === "member" ? "suspend" : "restore", person)
+                }
+              >
+                {status === "member" ? "Suspend" : "Restore"}
+              </button>
+            )}
+          </article>
+        );
+      })}
+    </section>
   );
 }
 function Devices({ db, refresh }) {
@@ -1041,6 +1205,7 @@ function Workspace({ db, setDB }) {
             >
               Sign out
             </button>
+            {db.owner && <Invitations db={db} />}
             <Devices db={db} refresh={async () => setDB(await api())} />
           </>
         ) : page === "Templates" ? (

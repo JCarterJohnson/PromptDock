@@ -2,6 +2,7 @@ CREATE TABLE accounts (
   id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
   google_sub TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member' CHECK(role IN ('owner','member','suspended')),
   rev INTEGER NOT NULL DEFAULT 0,
   meta TEXT
 );
@@ -19,3 +20,5 @@ CREATE TABLE account_access (
   expires INTEGER NOT NULL
 );
 CREATE INDEX account_devices ON account_access(account_id,kind);
+CREATE UNIQUE INDEX sole_owner ON accounts(role) WHERE role='owner';
+CREATE TABLE invitations (email TEXT PRIMARY KEY NOT NULL);
