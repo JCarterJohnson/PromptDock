@@ -32,6 +32,8 @@ const mime = {
   js: "text/javascript",
   css: "text/css",
   svg: "image/svg+xml",
+  mp4: "video/mp4",
+  png: "image/png",
 };
 for (const entry of readdirSync("dist", {
   recursive: true,

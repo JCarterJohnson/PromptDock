@@ -1,5 +1,10 @@
 import React, { useState, useEffect } from "react";
 import {
+  Box,
+  Braces,
+  Globe,
+  Pause,
+  Play,
   ArrowRight,
   Copy,
   Folder,
@@ -38,6 +43,7 @@ export function Site({ children }) {
         <a href="/downloads">Downloads</a>
         <a href="/library">Library</a>
         <a href="/privacy">Privacy</a>
+        <a href="mailto:support@getcuebit.com">Contact</a>
       </footer>
     </div>
   );
@@ -174,6 +180,111 @@ function Demo() {
     </section>
   );
 }
+const walkthroughs = [
+  [
+    "find",
+    Search,
+    "Quick copy",
+    "Find a prompt in seconds",
+    "Search from your Mac menu bar and copy a saved prompt straight into the app you’re using. Your library stays in sync across the web, Chrome and Comet.",
+  ],
+  [
+    "fill",
+    Braces,
+    "Variables",
+    "Change just the details",
+    "Save a prompt with a blank like {{topic}}. Fill it in from the side panel, check the preview, then insert the result into your draft.",
+  ],
+  [
+    "match",
+    Box,
+    "Suggestions",
+    "Watch for the purple cube",
+    "On supported chat sites, the cube lights up when your draft matches a saved prompt. Click it to see suggestions. Matching runs in your browser.",
+  ],
+  [
+    "share",
+    Globe,
+    "Community",
+    "Try someone else’s prompt",
+    "Browse by category, compare ratings and copy a prompt to try. Members can rate prompts and publish their own.",
+  ],
+];
+
+function Walkthrough({ item: [id, Icon, label, title, body] }) {
+  const ref = React.useRef(null);
+  const paused = React.useRef(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const video = ref.current;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+
+    const update = () => {
+      if (!visible || document.hidden || paused.current || reduce.matches)
+        video.pause();
+      else video.play().catch(() => {});
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.intersectionRatio >= 0.45;
+        update();
+      },
+      { threshold: 0.45 },
+    );
+    observer.observe(video);
+    document.addEventListener("visibilitychange", update);
+    reduce.addEventListener("change", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+      reduce.removeEventListener("change", update);
+    };
+  }, []);
+  return (
+    <section className="walkthrough">
+      <div>
+        <span>
+          <Icon />
+          {label}
+        </span>
+        <h2>{title}</h2>
+        <p>{body}</p>
+        {id === "share" && (
+          <a href="/community">
+            Browse the community <ArrowRight />
+          </a>
+        )}
+      </div>
+      <div className="clip">
+        <video
+          ref={ref}
+          aria-label={title}
+          muted
+          loop
+          playsInline
+          preload="none"
+          poster={`/${id}.png`}
+          src={`/${id}.mp4`}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+        <button
+          type="button"
+          aria-label={`${playing ? "Pause" : "Play"} demo — ${label}`}
+          onClick={() => {
+            const video = ref.current;
+            paused.current = !video.paused;
+            if (paused.current) video.pause();
+            else video.play().catch(() => {});
+          }}
+        >
+          {playing ? <Pause /> : <Play />}
+        </button>
+      </div>
+    </section>
+  );
+}
 export function Cover() {
   return (
     <Site>
@@ -193,28 +304,21 @@ export function Cover() {
         </div>
       </div>
       <Demo />
-      <div className="pair">
-        <section>
-          <h2>Your private library</h2>
-          <p>
-            Organize prompts into libraries, fill in variables, and see which
-            prompts you use most. Only you can see your drafts.
-          </p>
-          <a href="/downloads">
-            Get Cuebit for Mac, Chrome and Comet <ArrowRight />
-          </a>
-        </section>
-        <section>
-          <h2>Community prompts</h2>
-          <p>
-            Find prompts by category, compare ratings, and copy one to try.
-            Members can rate prompts and publish their own.
-          </p>
-          <a href="/community">
-            Browse the community <ArrowRight />
-          </a>
-        </section>
+      <div className="tour">
+        {walkthroughs.map((item) => (
+          <Walkthrough item={item} key={item[0]} />
+        ))}
       </div>
+      <section className="libraryEnd">
+        <h2>Your private library</h2>
+        <p>
+          Organize prompts into libraries, fill in variables, and see which
+          prompts you use most.
+        </p>
+        <a href="/downloads">
+          Get Cuebit for Mac, Chrome and Comet <ArrowRight />
+        </a>
+      </section>
     </Site>
   );
 }
@@ -241,8 +345,9 @@ export function Downloads() {
           </p>
           <p>
             Optional Desktop suggestions make the menu bar cube glow when your
-            draft matches a saved prompt in ChatGPT, Claude, Gemini or Perplexity.
-            Matching runs on your Mac and requires Accessibility access.
+            draft matches a saved prompt in ChatGPT, Claude, Gemini or
+            Perplexity. Matching runs on your Mac and requires Accessibility
+            access.
           </p>
           <kbd>Control + Option + P</kbd>
         </section>
