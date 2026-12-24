@@ -1,6 +1,6 @@
 # PromptDock
 
-[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the owner account. This is a single-owner private preview. The web editor, Chrome extension and Apple silicon Mac app use the same hosted library. There is no local server to run. All clients need an internet connection.
+[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the owner account. Registration is closed. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
 
 ## Everyday use
 
@@ -16,7 +16,7 @@ Check **Publish a read-only link** and save. Open Published and choose **Copy pu
 
 ## Pairing and installation
 
-The installed clients are already paired. To replace a device, sign in to the website and go to Settings → Connected devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active at a time. Keys expire after a year. Signing out of the website ends that session only.
+The installed clients are already paired. To replace a device, sign in to the website and go to Settings → Connected devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active per account at a time. Switching Google accounts in the browser does not change the device pairing. Use separate browser and macOS profiles on shared devices. Keys expire after a year. Signing out of the website ends that session only.
 
 - **Mac** — Unzip the locally signed app into Applications. It targets Apple silicon and macOS 14 or later. It is not Apple-notarized. In the menu bar panel use the ellipsis → Paste pairing key. The device key is stored in the current user's Application Support/PromptDock directory.
 - **Chrome** — Keep the unpacked extension directory in a permanent location. At chrome://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the Chrome key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
@@ -27,12 +27,16 @@ The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, Swif
 
 1. Use Node 22.14+ with npm. Run `npm ci` and `npm run build`. Output goes to dist and build/worker.mjs.
 2. For a **fresh** installation only, create a Cloudflare D1 database and run cloud/schema.sql once. The deployed database is already initialized. Never initialize it again for a code update.
-3. In Google Auth Platform, use a Web client in Testing mode. Register the exact HTTPS origin and the same origin with /login as the redirect URI. Add only the owner as a tester. The Worker verifies Google ID tokens, checks the verified owner email, then pins the Google subject on first sign-in.
+3. In Google Auth Platform, use a Web client in Testing mode. Register the exact HTTPS origin and the same origin with /login as the redirect URI. Add only the owner as a tester. An empty database permits the configured owner to sign in first with a verified Google email. Returning users are identified by the Google subject, even if their email changes.
 4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
 5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
 
 The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 
-## Before opening registration
+## Account boundaries and registration
 
-This deployment has one library. Removing the email restriction would not isolate other users. Before inviting others, scope prompts, metadata, device tokens, sessions and usage to each account, test isolation, review privacy and consent requirements and plan for hosted quotas. Keep GitHub private and Google in Testing until that work is complete.
+The deployed Worker and deployment script set REGISTRATION_OPEN to false. Once the first account exists, only existing Google subjects can sign in while registration is closed. Google OAuth remains in Testing. New accounts start empty when registration is enabled. Opening registration and changing GitHub visibility are separate decisions.
+
+A session or device token determines the account. Browser writes also check the active account ID so stale tabs cannot save into another account. Prompt IDs, metadata, history, usage, revisions and device pairings belong to that account. Published URLs are the sole public read path for prompt data. The server issues the share ID and returns only the title and message roles and contents.
+
+The live database has already been migrated. The one-time cloud/migrate-owner.sql script applied after schema.sql preserves the previous owner's data and access records. The previous_* tables are inactive snapshots from cutover. Do not rerun the migration or use the snapshots as live authorization data.

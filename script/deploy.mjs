@@ -66,6 +66,7 @@ const metadata = {
     { type: "d1", name: "DB", id: db },
     { type: "assets", name: "ASSETS" },
     { type: "plain_text", name: "GOOGLE_CLIENT_ID", text: GOOGLE_CLIENT_ID },
+    { type: "plain_text", name: "REGISTRATION_OPEN", text: "false" },
     { type: "plain_text", name: "OWNER_EMAIL", text: OWNER_EMAIL },
   ],
   assets: { jwt, config: { run_worker_first: true } },

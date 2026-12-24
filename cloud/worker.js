@@ -44,23 +44,44 @@ async function login(r, env, sql) {
       403,
     );
   }
-  if (
-    !claims.email_verified ||
-    claims.email?.toLowerCase() !== env.OWNER_EMAIL.toLowerCase()
-  )
-    return fail("This private preview is limited to the owner.", 403);
-  const owner = await sql(
-    "UPDATE library SET owner=COALESCE(owner,?) WHERE id=1 RETURNING owner",
+  if (claims.email_verified !== true || !claims.email)
+    return fail("Verified Google email required.", 403);
+  // Only an empty deployment may bootstrap its initial owner by email.
+  // All returning users are identified by Google's immutable subject.
+  const email = claims.email.toLowerCase();
+  let account = await sql(
+    "SELECT id FROM accounts WHERE google_sub=?",
     claims.sub,
-  ).first("owner");
-  if (owner !== claims.sub) return fail("Different account.", 403);
+  ).first("id");
+  if (!account) {
+    const open = env.REGISTRATION_OPEN === "true";
+    const bootstrap = email === env.OWNER_EMAIL.toLowerCase();
+    account = await sql(
+      "INSERT INTO accounts(google_sub,email) SELECT ?,? WHERE ? OR (? AND NOT EXISTS(SELECT 1 FROM accounts)) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email RETURNING id",
+      claims.sub,
+      email,
+      Number(open),
+      Number(bootstrap),
+    ).first("id");
+    if (!account)
+      return fail(
+        "Registration is closed. Sign in with an existing account.",
+        403,
+      );
+  }
   const token = crypto.randomUUID() + crypto.randomUUID(),
     age = 30 * 86400;
   await env.DB.batch([
-    sql("DELETE FROM access WHERE expires<=?", Date.now()),
+    sql("UPDATE accounts SET email=? WHERE id=?", email, account),
     sql(
-      "INSERT INTO access VALUES (?,?,?)",
+      "DELETE FROM account_access WHERE account_id=? AND expires<=?",
+      account,
+      Date.now(),
+    ),
+    sql(
+      "INSERT INTO account_access(digest,account_id,kind,expires) VALUES (?,?,?,?)",
       await digest(token),
+      account,
       "web",
       Date.now() + age * 1000,
     ),
@@ -82,9 +103,10 @@ async function handle(r, env) {
   if (path === "/api/public" && r.method === "GET") {
     const id = url.searchParams.get("id");
     if (!id) return fail("Missing link", 404);
-    const data = await sql("SELECT data FROM prompts WHERE share=?", id).first(
-      "data",
-    );
+    const data = await sql(
+      "SELECT data FROM account_prompts WHERE share=?",
+      id,
+    ).first("data");
     if (!data) return fail("Unpublished", 404);
     const { title, messages } = JSON.parse(data);
     return json({
@@ -97,16 +119,20 @@ async function handle(r, env) {
     ? auth.match(/^Bearer (.+)$/)?.[1]
     : cookie(r, sessionName);
   const hash = token && (await digest(token));
-  const kind =
+  const session =
     hash &&
     (await sql(
-      "SELECT kind FROM access WHERE digest=? AND expires>?",
+      "SELECT t.kind,a.id,a.email FROM account_access t JOIN accounts a ON a.id=t.account_id WHERE t.digest=? AND t.expires>?",
       hash,
       Date.now(),
-    ).first("kind"));
-  if (!kind || Boolean(auth) === (kind === "web"))
+    ).first());
+  if (!session || Boolean(auth) === (session.kind === "web"))
     return json({ login: true, client: env.GOOGLE_CLIENT_ID }, 401);
+  const { kind, id: account, email } = session;
   const web = kind === "web";
+  // The cookie authenticates the user. The header only detects stale tabs.
+  if (web && post && r.headers.get("X-PromptDock-Account") !== account)
+    return fail("Account changed. Reload PromptDock before continuing.", 409);
   if (
     post &&
     (r.headers.get("Content-Type") !== "application/json" ||
@@ -114,7 +140,11 @@ async function handle(r, env) {
   )
     return fail("Invalid origin or content type", 403);
   if (post && web && path === "/api/logout") {
-    await sql("DELETE FROM access WHERE digest=?", hash).run();
+    await sql(
+      "DELETE FROM account_access WHERE account_id=? AND digest=?",
+      account,
+      hash,
+    ).run();
     return new Response("true", {
       headers: { "Set-Cookie": sessionCookie("", 0) },
     });
@@ -122,7 +152,11 @@ async function handle(r, env) {
   if (post && web && path === "/api/device") {
     const { action, device } = await r.json();
     if (!["Mac", "Chrome"].includes(device)) return fail("Unknown device");
-    const drop = sql("DELETE FROM access WHERE kind=?", device);
+    const drop = sql(
+      "DELETE FROM account_access WHERE account_id=? AND kind=?",
+      account,
+      device,
+    );
     if (action === "revoke") {
       await drop.run();
       return json(true);
@@ -132,8 +166,9 @@ async function handle(r, env) {
     await env.DB.batch([
       drop,
       sql(
-        "INSERT INTO access VALUES (?,?,?)",
+        "INSERT INTO account_access(digest,account_id,kind,expires) VALUES (?,?,?,?)",
         await digest(secret),
+        account,
         device,
         Date.now() + 365 * 86400000,
       ),
@@ -143,26 +178,39 @@ async function handle(r, env) {
   if (post && path === "/api/use") {
     const { id } = await r.json();
     if (!id) return fail("Missing prompt");
-    await env.DB.batch([
-      sql("UPDATE library SET rev=rev+1 WHERE id=1"),
+    const [used] = await env.DB.batch([
       sql(
-        "UPDATE prompts SET data=json_insert(data,'$.uses[#]',?) WHERE id=?",
+        "UPDATE account_prompts SET data=json_insert(data,'$.uses[#]',?) WHERE account_id=? AND id=?",
         Date.now(),
+        account,
+        id,
+      ),
+      sql(
+        "UPDATE accounts SET rev=rev+1 WHERE id=? AND EXISTS (SELECT 1 FROM account_prompts WHERE account_id=? AND id=?)",
+        account,
+        account,
         id,
       ),
     ]);
+    if (!used.meta.changes) return fail("Missing prompt", 404);
   } else if (post && path === "/api/library" && web) {
     const { rev, meta, prompts } = await r.json();
     if (!Number.isInteger(rev) || !meta || !Array.isArray(prompts))
       return fail("Invalid library");
     // D1 rolls the whole batch back on a stale revision (rev is NOT NULL).
+    const published = await sql(
+      "SELECT id,share FROM account_prompts WHERE account_id=? AND share IS NOT NULL",
+      account,
+    ).all();
+    const links = new Map(published.results.map((p) => [p.id, p.share]));
     const writes = [
       sql(
-        "UPDATE library SET rev=CASE WHEN rev=? THEN rev+1 END, meta=? WHERE id=1",
+        "UPDATE accounts SET rev=CASE WHEN rev=? THEN rev+1 END, meta=? WHERE id=?",
         rev,
         JSON.stringify(meta),
+        account,
       ),
-      sql("DELETE FROM prompts"),
+      sql("DELETE FROM account_prompts WHERE account_id=?", account),
     ];
     for (const p of prompts) {
       if (
@@ -175,11 +223,11 @@ async function handle(r, env) {
         )
       )
         return fail("Invalid prompt");
-      if (p.share && !/^[0-9a-f-]{36}$/.test(p.share))
-        return fail("Invalid share link");
+      p.share = p.share ? links.get(p.id) || crypto.randomUUID() : "";
       writes.push(
         sql(
-          "INSERT INTO prompts(id,share,data) VALUES(?,?,?)",
+          "INSERT INTO account_prompts(account_id,id,share,data) VALUES(?,?,?,?)",
+          account,
           p.id,
           p.share || null,
           JSON.stringify(p),
@@ -189,7 +237,7 @@ async function handle(r, env) {
     try {
       await env.DB.batch(writes);
     } catch (e) {
-      if (e.message.includes("NOT NULL constraint failed: library.rev"))
+      if (e.message.includes("NOT NULL constraint failed: accounts.rev"))
         return fail(
           "Library changed. Review the latest changes and retry.",
           409,
@@ -199,9 +247,16 @@ async function handle(r, env) {
   } else if (path !== "/api/library" || r.method !== "GET")
     return fail("Unavailable", 403);
   const [head, rows, devices] = await env.DB.batch([
-    sql("SELECT rev,meta FROM library WHERE id=1"),
-    sql("SELECT data FROM prompts ORDER BY rowid"),
-    sql("SELECT kind FROM access WHERE kind!='web' AND expires>?", Date.now()),
+    sql("SELECT rev,meta FROM accounts WHERE id=?", account),
+    sql(
+      "SELECT data FROM account_prompts WHERE account_id=? ORDER BY rowid",
+      account,
+    ),
+    sql(
+      "SELECT kind FROM account_access WHERE account_id=? AND kind!='web' AND expires>?",
+      account,
+      Date.now(),
+    ),
   ]);
   const { rev, meta } = head.results[0];
   const prompts = rows.results.map((x) => JSON.parse(x.data));
@@ -224,7 +279,8 @@ async function handle(r, env) {
     rev,
     meta: JSON.parse(meta),
     prompts,
-    email: env.OWNER_EMAIL,
+    email,
+    account,
     devices: devices.results.map((d) => d.kind),
   });
 }

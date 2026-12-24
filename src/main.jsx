@@ -103,11 +103,12 @@ const date = (t) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
-async function api(path = "library", body) {
+async function api(path = "library", body, account) {
   const r = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
+      ...(account ? { "X-PromptDock-Account": account } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -669,7 +670,7 @@ function Devices({ db, refresh }) {
   async function change(device, action) {
     if (action === "revoke" && !confirm("Disconnect " + device + "?")) return;
     try {
-      const result = await api("device", { device, action });
+      const result = await api("device", { device, action }, db.account);
       if (result.secret) set({ device, secret: result.secret });
       await refresh();
     } catch (e) {
@@ -720,32 +721,17 @@ function Devices({ db, refresh }) {
 }
 function App() {
   const [db, setDB] = state(),
-    [error, fail] = state(""),
-    [page, go] = state("Overview"),
-    [q, setQ] = state(""),
-    [tab, setTab] = state("Recently used"),
-    [drawer, show] = state(false),
-    [edit, setEdit] = state(),
-    [view, see] = state(),
-    [filter, filterBy] = state(""),
-    [fav, only] = state(false),
-    [category, choose] = state("");
-  const file = useRef(),
-    share = new URLSearchParams(location.search).get("share");
-  function navigate(x) {
-    go(x);
-    setQ("");
-    filterBy("");
-    only(false);
-    show(false);
-  }
+    [error, fail] = state("");
+  const share = new URLSearchParams(location.search).get("share");
   effect(() => {
     async function load() {
       try {
         const data = await api(
           share ? "public?id=" + encodeURIComponent(share) : "library",
         );
-        setDB((old) => (old?.rev > data.rev ? old : data));
+        setDB((old) =>
+          old?.account === data.account && old?.rev > data.rev ? old : data,
+        );
         fail("");
       } catch (e) {
         fail(e.message);
@@ -754,7 +740,7 @@ function App() {
     load();
     window.addEventListener("focus", load);
     return () => window.removeEventListener("focus", load);
-  }, []);
+  }, [share]);
   if (error)
     return (
       <main>
@@ -770,6 +756,26 @@ function App() {
       </main>
     );
   if (db.login) return <SignIn client={db.client} />;
+  return <Workspace key={db.account} db={db} setDB={setDB} />;
+}
+function Workspace({ db, setDB }) {
+  const [page, go] = state("Overview"),
+    [q, setQ] = state(""),
+    [tab, setTab] = state("Recently used"),
+    [drawer, show] = state(false),
+    [edit, setEdit] = state(),
+    [view, see] = state(),
+    [filter, filterBy] = state(""),
+    [fav, only] = state(false),
+    [category, choose] = state("");
+  const file = useRef();
+  function navigate(x) {
+    go(x);
+    setQ("");
+    filterBy("");
+    only(false);
+    show(false);
+  }
   const list = db.prompts,
     meta = db.meta || initial,
     libs = meta.Libraries,
@@ -784,6 +790,7 @@ function App() {
       const next = await api(
         path,
         body || { rev: db.rev, prompts, meta: metadata },
+        db.account,
       );
       setDB(next);
       return true;
@@ -1028,7 +1035,7 @@ function App() {
             <p>{db.email}</p>
             <button
               onClick={async () => {
-                await api("logout", {});
+                await api("logout", {}, db.account);
                 location.reload();
               }}
             >
