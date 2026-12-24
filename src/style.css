@@ -581,7 +581,7 @@ main {
     max-height: 74vh;
     border-right: 1px solid var(--line);
   }
-  .cueList button {
+  .cueList button[aria-pressed] {
     background: transparent;
     width: 100%;
     display: grid;
@@ -664,7 +664,7 @@ button.primary:hover {
 button:disabled {
   cursor: default;
 }
-.cueList button:not([aria-pressed="true"]):hover {
+.cueRow:hover button[aria-pressed="false"] {
   background: var(--button);
 }
 aside > button {
@@ -678,4 +678,46 @@ aside > button {
 }
 .paper pre {
   line-height: 1.5;
+}
+
+.quickCopy {
+  flex: none;
+  border: none;
+  padding: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.quickCopy:hover,
+.quickCopy:focus-visible {
+  color: var(--ink);
+}
+.promptHeading {
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.cueRow {
+  position: relative;
+}
+.cueRow .quickCopy {
+  position: absolute;
+  right: 5px;
+  top: 6px;
+  opacity: 0;
+  pointer-events: none;
+}
+.cueRow:is(:hover, :focus-within) .quickCopy {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cueRow:is(:hover, :focus-within) button[aria-pressed] {
+  padding-right: 40px;
+}
+@media (hover: none) {
+  .cueRow .quickCopy {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .cueRow button[aria-pressed] {
+    padding-right: 40px;
+  }
 }

@@ -10,6 +10,7 @@ import {
   Cpu,
   Tag,
   ChartNoAxesColumn,
+  Check,
   Copy,
   Settings,
   Plus,
@@ -207,16 +208,63 @@ function Finder({ q, setQ, children }) {
     </div>
   );
 }
-function Reader({ p, use, extra }) {
-  const [copying, setCopying] = state(false),
-    [values, set] = state({}),
-    [copied, mark] = state(false);
-  const text = p.messages
+function promptText(p) {
+  return p.messages
     .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
     .join("\n\n");
-  const pattern = /{{([^{}\n]+)}}/g;
-  const keys = [...new Set(Array.from(text.matchAll(pattern), (m) => m[1]))];
-  const result = text.replace(pattern, (match, k) => values[k] || match);
+}
+
+function PromptCopy({ p, use, text, quick = false }) {
+  const [copying, setCopying] = state(false),
+    [copied, mark] = state(false);
+  effect(() => {
+    if (!copied) return;
+    const id = setTimeout(() => mark(false), 1500);
+    return () => clearTimeout(id);
+  }, [copied]);
+  async function copy() {
+    setCopying(true);
+    try {
+      await navigator.clipboard.writeText(text ?? promptText(p));
+      mark(true);
+      await use?.(p);
+    } catch {
+      alert("Couldn’t copy the prompt. Select the text and copy it manually.");
+    } finally {
+      setCopying(false);
+    }
+  }
+  if (quick)
+    return (
+      <Button
+        icon={copied ? Check : Copy}
+        className="quickCopy"
+        label={copied ? "Copied" : "Copy " + p.title}
+        disabled={copying}
+        onClick={copy}
+      />
+    );
+  return (
+    <button className="primary" disabled={copying} onClick={copy}>
+      <Copy />
+      {copying ? "Copying…" : copied ? "Copied" : "Copy prompt"}
+    </button>
+  );
+}
+
+const variablePattern = /{{([^{}\n]+)}}/g;
+function substitute(text, values) {
+  return text.replace(variablePattern, (match, k) => values[k] || match);
+}
+function Reader({ p, use, extra, draft }) {
+  const local = state({});
+  const [values, set] = draft ?? local;
+  const text = promptText(p);
+
+  const keys = [
+    ...new Set(Array.from(text.matchAll(variablePattern), (m) => m[1])),
+  ];
+  const result = substitute(text, values);
   return (
     <>
       {keys.map((k) => (
@@ -227,7 +275,6 @@ function Reader({ p, use, extra }) {
             value={values[k] || ""}
             onChange={(e) => {
               set({ ...values, [k]: e.target.value });
-              mark(false);
             }}
           />
         </label>
@@ -236,27 +283,7 @@ function Reader({ p, use, extra }) {
       {p.notes && <p>{p.notes}</p>}
       <footer>
         {extra}
-        <button
-          className="primary"
-          disabled={copying}
-          onClick={async () => {
-            setCopying(true);
-            try {
-              await navigator.clipboard.writeText(result);
-              mark(true);
-              await use?.(p);
-            } catch {
-              alert(
-                "Couldn’t copy the prompt. Select the text and copy it manually.",
-              );
-            } finally {
-              setCopying(false);
-            }
-          }}
-        >
-          <Copy />
-          {copying ? "Copying…" : copied ? "Copied" : "Copy prompt"}
-        </button>
+        <PromptCopy p={p} use={use} text={result} />
       </footer>
     </>
   );
@@ -1101,20 +1128,27 @@ function PromptBrowser({
 }) {
   const [selected, select] = state(null);
   const current = results.find((p) => p.id === selected) || results[0];
+  const [draft, setDraft] = state(null);
   if (!current) return null;
+  const values = draft?.id === current.id ? draft.values : {};
+  const filled = substitute(promptText(current), values);
   return (
     <div className="browser">
       <div className="cueList">
         {results.map((p) => (
-          <button
-            key={p.id}
-            aria-pressed={p === current}
-            onClick={() => select(p.id)}
-          >
-            <span>{p.title}</span>
-            {p.favorite && <Star fill="currentColor" />}
-            <small>{p.messages[0].content}</small>
-          </button>
+          <div key={p.id} className="cueRow">
+            <button aria-pressed={p === current} onClick={() => select(p.id)}>
+              <span>{p.title}</span>
+              {p.favorite && <Star fill="currentColor" />}
+              <small>{p.messages[0].content}</small>
+            </button>
+            <PromptCopy
+              quick
+              p={p}
+              use={onCopy}
+              text={p === current ? filled : undefined}
+            />
+          </div>
         ))}
       </div>
       <section className="reading" key={current.id}>
@@ -1135,7 +1169,10 @@ function PromptBrowser({
           </button>
         </div>
         <div className="paper">
-          <h2>{current.title}</h2>
+          <div className="row promptHeading">
+            <h2>{current.title}</h2>
+            <PromptCopy quick p={current} use={onCopy} text={filled} />
+          </div>
           <small>
             {[
               current.community
@@ -1148,6 +1185,8 @@ function PromptBrowser({
               .join(" · ")}
           </small>
           <Reader
+            draft={[values, (values) => setDraft({ id: current.id, values })]}
+
             p={current}
             use={onCopy}
             extra={
@@ -1597,6 +1636,7 @@ function Workspace({ db, setDB }) {
                       className={p.favorite ? "star" : ""}
                       onClick={() => saveStar(p)}
                     />
+                    <PromptCopy quick p={p} use={onCopy} />
                     <Button
                       icon={Eye}
                       label="View prompt"
