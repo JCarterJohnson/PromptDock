@@ -359,6 +359,24 @@ aside footer:not(:empty){padding:6px 9px;color:#d6c7ff;font-size:12px}
       const text = node.innerText.trim();
       if (text) turns.push({ text, weight: node.matches(user) ? 1 : 0.65 });
     }
+    // ChatGPT also renders paired turns with no author-role attributes.
+    if (host === "chatgpt.com" && !turns.length) {
+      for (const node of document.querySelectorAll(
+        "main [data-virtualized-turn]",
+      )) {
+        if (
+          !node.getClientRects().length ||
+          node.closest("aside,nav,[role=dialog],[aria-hidden=true]")
+        )
+          continue;
+        const question = node
+          .querySelector(".bg-user-message")
+          ?.innerText.trim();
+        const reply = node.innerText.replace(question || "", "").trim();
+        if (question) turns.push({ text: question, weight: 1 });
+        if (reply) turns.push({ text: reply, weight: 0.65 });
+      }
+    }
     const editor = findEditor();
     const draft = (editor?.value ?? editor?.innerText ?? "").trim();
     const count = turns.length;
