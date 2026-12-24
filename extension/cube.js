@@ -87,6 +87,7 @@ button:focus-visible svg{filter:drop-shadow(0 0 3px #9567ff)}
     };
   }
   let field,
+    composer,
     ids = [],
     timer,
     frame,
@@ -167,14 +168,19 @@ button:focus-visible svg{filter:drop-shadow(0 0 3px #9567ff)}
           subtree: true,
         });
       resize.observe(field);
+      // ChatGPT's inline tools can make the editor much narrower than its bar.
+      composer =
+        host === "chatgpt.com" &&
+        field.closest('fieldset, form, [data-testid="composer"]');
+      if (composer) resize.observe(composer);
       mark([]);
       input();
     }
     const r = field.getBoundingClientRect();
-    let box = r;
+    let box = composer ? composer.getBoundingClientRect() : r;
     for (
       let node = field.parentElement;
-      node && node !== document.body;
+      !composer && node && node !== document.body;
       node = node.parentElement
     ) {
       const rect = node.getBoundingClientRect();
@@ -184,9 +190,12 @@ button:focus-visible svg{filter:drop-shadow(0 0 3px #9567ff)}
         break;
     }
     if (!anchor.isConnected) document.documentElement.append(anchor);
+    const offset = host === "chatgpt.com" ? 42 : 36;
     anchor.style.display =
-      r.bottom > 0 && r.top < innerHeight && box.top >= 37 ? "block" : "none";
-    anchor.style.top = Math.round(box.top - 36) + "px";
+      r.bottom > 0 && r.top < innerHeight && box.top > offset
+        ? "block"
+        : "none";
+    anchor.style.top = Math.round(box.top - offset) + "px";
     anchor.style.left =
       Math.round(Math.max(6, Math.min(innerWidth - 38, box.left + 14))) + "px";
   }
