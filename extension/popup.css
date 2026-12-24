@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px -apple-system,
+    system-ui;
+}
+body {
+  width: 350px;
+  margin: 16px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  justify-content: space-between;
+}
+button,
+input,
+select {
+  font: inherit;
+  border: 0;
+  background: light-dark(#eff3fa, #33363c);
+  color: inherit;
+  padding: 8px 10px;
+  border-radius: 9px;
+}
+button {
+  cursor: pointer;
+  color: light-dark(#0063d1, #65aeff);
+}
+button:hover {
+  background: #007aff22;
+}
+input,
+section button {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 4px 0;
+  text-align: left;
+}
+section button {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+small {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: GrayText;
+  font-weight: 400;
+  margin-top: 4px;
+}
+select {
+  max-width: 205px;
+}
+pre {
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+section {
+  max-height: 380px;
+  overflow: auto;
+}

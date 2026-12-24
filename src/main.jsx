@@ -1,0 +1,1149 @@
+import React, { useState as state, useEffect as effect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Layers,
+  House,
+  FileText,
+  Star,
+  Share,
+  Monitor,
+  Cpu,
+  Tag,
+  ChartNoAxesColumn,
+  Copy,
+  Settings,
+  Plus,
+  Menu,
+  Folder,
+  Zap,
+  RefreshCw,
+  Upload,
+  X,
+  Trash2,
+  Pencil,
+  Pin,
+  ChevronUp,
+  ChevronDown,
+  Eye,
+  Download,
+  History,
+  Braces,
+  Search,
+  ArrowUpRight,
+  Link,
+} from "lucide-react";
+import "./style.css";
+const uid = () => crypto.randomUUID(),
+  now = () => Date.now();
+const groups = ["Libraries", "Platforms", "Providers & models", "Tags"];
+const initial = {
+  Libraries: [],
+  Platforms: ["ChatGPT", "Claude"].map((name) => ({ name, id: name })),
+  "Providers & models": [],
+  Tags: [],
+};
+const pages = [
+  "Overview",
+  "All prompts",
+  "Favorites",
+  "Published",
+  ...groups,
+  "Analytics",
+  "Templates",
+  "Settings",
+];
+const icons = [
+  House,
+  FileText,
+  Star,
+  Share,
+  Layers,
+  Monitor,
+  Cpu,
+  Tag,
+  ChartNoAxesColumn,
+  Copy,
+  Settings,
+];
+const msg = (content = "", role = "User") => ({ role, content });
+const fresh = (lib, title = "", content = "") => ({
+  id: uid(),
+  lib,
+  title,
+  messages: [msg(content)],
+  tags: [],
+  uses: [],
+  history: [],
+});
+const templates = [
+  [
+    "Writing",
+    "Refine a draft",
+    "Edit {{draft}} for {{audience}}. Preserve the facts and my voice. Explain the three most useful edits.",
+  ],
+  [
+    "Work",
+    "Meeting follow-up",
+    "Turn {{notes}} into decisions, open questions and action items. Include owners and dates only where stated.",
+  ],
+  [
+    "Study",
+    "Practice quiz",
+    "Quiz me on {{topic}} at {{level}}. Ask one question at a time and use my answer to choose the next one.",
+  ],
+  [
+    "Development",
+    "Review a change",
+    "Review {{diff}} for correctness. Identify concrete failure cases, then suggest a minimal test for each.",
+  ],
+];
+const matches = (s, q) => s.toLowerCase().includes(q.trim().toLowerCase());
+const date = (t) =>
+  new Date(t).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+async function api(
+  path = "library",
+  body,
+  token = localStorage.getItem("pairing"),
+) {
+  const r = await fetch("/api/" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401) return { login: true, ...(await r.json()) };
+  if (!r.ok)
+    throw Error(
+      r.status === 404 ? "This prompt is unavailable." : await r.text(),
+    );
+  return r.json();
+}
+function download(data, name, type = "application/json") {
+  const url = URL.createObjectURL(
+    new Blob(
+      [typeof data === "string" ? data : JSON.stringify(data, null, 2)],
+      { type },
+    ),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function Button({ icon: I, label, ...props }) {
+  return (
+    <button type="button" title={label} aria-label={label} {...props}>
+      <I />
+    </button>
+  );
+}
+function Modal({ title, close, children }) {
+  const ref = useRef();
+  effect(() => {
+    ref.current.showModal();
+    ref.current.querySelector("input")?.focus();
+  }, []);
+  return (
+    <dialog ref={ref} onCancel={close}>
+      <header>
+        <h2>{title}</h2>
+        <Button icon={X} label="Close" onClick={close} />
+      </header>
+      {children}
+    </dialog>
+  );
+}
+function Stats({ list }) {
+  const n = list.filter((p) => p.uses.length).length;
+  return (
+    <div className="stats">
+      {[
+        [Layers, "Total prompts", list.length],
+        [Zap, "Prompts used", n],
+        [
+          RefreshCw,
+          "Reuse rate",
+          (list.length ? Math.round((100 * n) / list.length) : 0) + "%",
+        ],
+      ].map(([I, s, v]) => (
+        <section key={s}>
+          <i>
+            <I />
+          </i>
+          <div>
+            {s}
+            <strong>{v}</strong>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+function Tabs({ items, value, set }) {
+  return (
+    <div className="tabs">
+      {items.map((i) => (
+        <button
+          key={i}
+          className={value === i ? "active" : ""}
+          onClick={() => set(i)}
+        >
+          {i}
+        </button>
+      ))}
+    </div>
+  );
+}
+function Finder({ q, setQ, children }) {
+  return (
+    <div className="row finder">
+      <Search />
+      <input
+        type="search"
+        placeholder="Search"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+      />
+      {children}
+    </div>
+  );
+}
+function Reader({ p, use, extra }) {
+  const [values, set] = state({}),
+    [copied, mark] = state(false);
+  const text = p.messages
+    .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
+    .join("\n\n");
+  const pattern = /{{([^{}\n]+)}}/g;
+  const keys = [...new Set(Array.from(text.matchAll(pattern), (m) => m[1]))];
+  const result = text.replace(pattern, (match, k) => values[k] || match);
+  return (
+    <>
+      {keys.map((k) => (
+        <label key={k}>
+          {k}
+          <textarea
+            rows="2"
+            value={values[k] || ""}
+            onChange={(e) => {
+              set({ ...values, [k]: e.target.value });
+              mark(false);
+            }}
+          />
+        </label>
+      ))}
+      <pre>{result}</pre>
+      {p.notes && <p>{p.notes}</p>}
+      <footer>
+        {extra}
+        <button
+          className="primary"
+          onClick={async () => {
+            await navigator.clipboard.writeText(result);
+            mark(true);
+            use?.(p);
+          }}
+        >
+          <Copy />
+          {copied ? "Copied" : "Copy prompt"}
+        </button>
+      </footer>
+    </>
+  );
+}
+function Editor({ add, p, meta, existing, save, close, remove, preview }) {
+  const [d, set] = state(p),
+    [history, toggle] = state(false);
+  const patch = (o) => set({ ...d, ...o });
+  const change = (i, o) =>
+    patch({
+      messages: d.messages.map((m, j) => (i === j ? { ...m, ...o } : m)),
+    });
+  return (
+    <Modal title={existing ? "Edit prompt" : "New prompt"} close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (d.title.trim() && d.messages.every((m) => m.content.trim()))
+            save(d);
+          else alert("Enter a title and a message.");
+        }}
+      >
+        <div className="row">
+          <input
+            required
+            autoFocus
+            placeholder="Title"
+            aria-label="Title"
+            value={d.title}
+            onChange={(e) => patch({ title: e.target.value })}
+          />
+          <Button
+            icon={Star}
+            className={d.favorite ? "star" : ""}
+            label="Favorite"
+            onClick={() => patch({ favorite: !d.favorite })}
+          />
+          <Button icon={Eye} label="Preview" onClick={() => preview(d)} />
+          <Button
+            icon={Download}
+            label="Export JSON"
+            onClick={() => download(d, "prompt.json")}
+          />
+          {existing && (
+            <>
+              <Button
+                icon={History}
+                label="History"
+                onClick={() => toggle(!history)}
+              />
+              <Button icon={Trash2} label="Delete" onClick={remove} />
+            </>
+          )}
+        </div>
+        {history && (
+          <section>
+            <h3>Version history</h3>
+            {!d.history.length && "No previous versions."}
+            {d.history.map((v, i) => (
+              <details key={i}>
+                <summary>
+                  {date(v.updated)} · {v.title}
+                </summary>
+                <pre>{v.messages.map((m) => m.content).join("\n")}</pre>
+                <button
+                  type="button"
+                  onClick={() => {
+                    patch(v);
+                    toggle(false);
+                  }}
+                >
+                  Restore to editor
+                </button>
+              </details>
+            ))}
+          </section>
+        )}
+        {d.messages.map((m, i) => (
+          <section key={i}>
+            <div className="row">
+              <select
+                aria-label="Role"
+                value={m.role}
+                onChange={(e) => change(i, { role: e.target.value })}
+              >
+                {["User", "System", "Assistant", "Developer"].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => {
+                  let t = document.getElementById("m" + i),
+                    a = t.selectionStart,
+                    b = t.selectionEnd,
+                    k = t.value.slice(a, b) || prompt("Variable name");
+                  if (k)
+                    change(i, {
+                      content:
+                        t.value.slice(0, a) +
+                        "{{" +
+                        k +
+                        "}}" +
+                        t.value.slice(b),
+                    });
+                }}
+              >
+                <Braces />
+                Variable
+              </button>
+              <button
+                type="button"
+                title="Copy an optimization request to paste into your AI app"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(
+                    "Improve this prompt for clarity and specificity. Preserve its intent and all {{variables}}. Return only the revised prompt.\n\n" +
+                      m.content,
+                  );
+                  alert(
+                    "Optimization request copied. Paste it into ChatGPT or Claude.",
+                  );
+                }}
+              >
+                Optimize
+              </button>
+              {d.messages.length > 1 && (
+                <Button
+                  icon={X}
+                  label="Remove message"
+                  onClick={() =>
+                    patch({ messages: d.messages.filter((_, j) => j !== i) })
+                  }
+                />
+              )}
+            </div>
+            <textarea
+              id={"m" + i}
+              required
+              rows={6}
+              placeholder="Write your prompt…"
+              value={m.content}
+              onChange={(e) => change(i, { content: e.target.value })}
+            />
+          </section>
+        ))}
+        <button
+          type="button"
+          onClick={() => patch({ messages: [...d.messages, msg()] })}
+        >
+          <Plus />
+          Message
+        </button>
+        <div className="fields">
+          {["lib", "platform", "model"].map((k, i) => (
+            <label key={k}>
+              {["Library", "Platform", "Provider & model"][i]}
+              <select
+                value={d[k] || ""}
+                onChange={async (e) => {
+                  const v = e.target.value;
+                  if (v !== "new") patch({ [k]: v });
+                  else {
+                    const id = await add(groups[i]);
+                    if (id) patch({ [k]: id });
+                  }
+                }}
+              >
+                <option value="">None</option>
+                <option value="new">
+                  {["New library…", "New platform…", "New model…"][i]}
+                </option>
+                {meta[groups[i]].map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        {
+          <div className="row wrap">
+            <button
+              type="button"
+              onClick={async () => {
+                const id = await add("Tags");
+                if (id) patch({ tags: [...d.tags, id] });
+              }}
+            >
+              <Plus />
+              Tag
+            </button>
+            {meta.Tags.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={d.tags.includes(t.id) ? "active" : ""}
+                onClick={() =>
+                  patch({
+                    tags: d.tags.includes(t.id)
+                      ? d.tags.filter((x) => x !== t.id)
+                      : [...d.tags, t.id],
+                  })
+                }
+              >
+                {t.name}
+              </button>
+            ))}
+          </div>
+        }
+        <label>
+          Notes
+          <textarea
+            rows="2"
+            value={d.notes || ""}
+            onChange={(e) => patch({ notes: e.target.value })}
+          />
+        </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={!!d.share}
+            onChange={(e) => patch({ share: e.target.checked ? uid() : "" })}
+          />
+          Publish a read-only link
+        </label>
+        <small>
+          Anyone with the link can read the title and messages. Local links work
+          only on this Mac.
+        </small>
+        <footer>
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button className="primary">Save prompt</button>
+        </footer>
+      </form>
+    </Modal>
+  );
+}
+function Manage({ group, meta, list, update, open, q, setQ }) {
+  const rows = meta[group],
+    lib = group === groups[0];
+  function swap(i, j) {
+    const a = [...rows];
+    [a[i], a[j]] = [a[j], a[i]];
+    update(a);
+  }
+  return (
+    <>
+      <Finder q={q} setQ={setQ} />
+      {rows.map(
+        (item, i) =>
+          matches(item.name, q) && (
+            <article key={item.id} className="row wrap">
+              <button className="grow" onClick={() => open(item)}>
+                {item.name}{" "}
+                <small>
+                  {
+                    list.filter((p) =>
+                      [p.lib, p.model, p.platform, ...p.tags].includes(item.id),
+                    ).length
+                  }
+                </small>
+              </button>
+              {lib && (
+                <>
+                  <Button
+                    label="Pin to sidebar"
+                    icon={Pin}
+                    className={!item.hidden ? "active" : ""}
+                    onClick={() =>
+                      update(
+                        rows.map((x) =>
+                          x === item ? { ...x, hidden: !x.hidden } : x,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    icon={ChevronUp}
+                    label="Move up"
+                    disabled={!i}
+                    onClick={() => swap(i, i - 1)}
+                  />
+                  <Button
+                    icon={ChevronDown}
+                    label="Move down"
+                    disabled={i === rows.length - 1}
+                    onClick={() => swap(i, i + 1)}
+                  />
+                </>
+              )}
+              <Button
+                icon={Pencil}
+                label="Rename"
+                onClick={() => {
+                  const name = prompt("Name", item.name)?.trim();
+                  if (name)
+                    update(rows.map((x) => (x === item ? { ...x, name } : x)));
+                }}
+              />
+              <Button
+                icon={Trash2}
+                label="Delete"
+                onClick={() =>
+                  confirm(
+                    "Remove " +
+                      item.name +
+                      "? Its prompts will stay in All prompts.",
+                  ) && update(rows.filter((x) => x !== item))
+                }
+              />
+            </article>
+          ),
+      )}
+      {!rows.length && <p>No entries yet.</p>}
+    </>
+  );
+}
+function Analytics({ list }) {
+  const [period, set] = state("7 days"),
+    [start, a] = state(""),
+    [end, b] = state("");
+  const custom = period === "Custom",
+    from = custom
+      ? start
+        ? +new Date(start + "T00:00")
+        : 0
+      : now() - parseInt(period) * 86400000,
+    to = custom && end ? +new Date(end + "T23:59:59.999") : now();
+  const ranked = list
+    .map((p) => ({ ...p, uses: p.uses.filter((t) => t >= from && t <= to) }))
+    .sort((a, b) => b.uses.length - a.uses.length);
+  return (
+    <>
+      <Stats list={ranked} />
+      <Tabs
+        items={["7 days", "30 days", "90 days", "Custom"]}
+        value={period}
+        set={set}
+      />
+      {custom && (
+        <div className="row">
+          <input
+            type="date"
+            value={start}
+            onChange={(e) => a(e.target.value)}
+          />
+          <input type="date" value={end} onChange={(e) => b(e.target.value)} />
+        </div>
+      )}
+      <h3>{ranked.flatMap((p) => p.uses).length} uses</h3>
+      {ranked
+        .filter((p) => p.uses.length)
+        .map((p) => (
+          <article key={p.id}>
+            {p.title} · {p.uses.length}
+            <progress value={p.uses.length} max={ranked[0].uses.length} />
+          </article>
+        ))}
+    </>
+  );
+}
+function App() {
+  const [db, setDB] = state(),
+    [error, fail] = state(""),
+    [page, go] = state("Overview"),
+    [q, setQ] = state(""),
+    [tab, setTab] = state("Recently used"),
+    [drawer, show] = state(false),
+    [edit, setEdit] = state(),
+    [view, see] = state(),
+    [filter, filterBy] = state(""),
+    [fav, only] = state(false),
+    [category, choose] = state("");
+  const file = useRef(),
+    share = new URLSearchParams(location.search).get("share");
+  function navigate(x) {
+    go(x);
+    setQ("");
+    filterBy("");
+    only(false);
+    show(false);
+  }
+  effect(() => {
+    const key = new URLSearchParams(location.hash.slice(1)).get("key");
+    if (key) localStorage.setItem("pairing", key);
+    if (key)
+      history.replaceState(null, "", location.pathname + location.search);
+    async function load() {
+      try {
+        const data = await api(
+          share ? "public?id=" + encodeURIComponent(share) : "library",
+        );
+        setDB(data);
+        fail("");
+      } catch (e) {
+        fail(e.message);
+      }
+    }
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
+  }, []);
+  if (error)
+    return (
+      <main>
+        {error} <button onClick={() => location.reload()}>Reload</button>
+      </main>
+    );
+  if (!db) return <main>Opening PromptDock…</main>;
+  if (share)
+    return (
+      <main className="public">
+        <h1>{db.title}</h1>
+        <Reader p={db} />
+      </main>
+    );
+  if (db.login)
+    return (
+      <main className="empty">
+        <Layers />
+        <h2>PromptDock</h2>
+        {db.hosted ? (
+          <a href="/login">Continue with Google</a>
+        ) : (
+          <p>
+            Choose Open library from PromptDock in the Mac menu bar to connect
+            this browser.
+          </p>
+        )}
+      </main>
+    );
+  const list = db.prompts,
+    meta = db.meta || initial,
+    libs = meta.Libraries,
+    lib = libs.find((l) => l.id === page),
+    group = groups.includes(page),
+    home = page === pages[0];
+  const names = Object.values(meta).flat(),
+    name = (id) => names.find((x) => x.id === id)?.name;
+  const create = () => setEdit(fresh(lib?.id || ""));
+  async function commit(prompts, metadata = meta, path = "library", body) {
+    try {
+      const next = await api(
+        path,
+        body || { rev: db.rev, prompts, meta: metadata },
+      );
+      setDB(next);
+      return true;
+    } catch (e) {
+      alert(e.message);
+      setDB(await api());
+      return false;
+    }
+  }
+  async function add(g) {
+    const n = prompt(
+      g === "Providers & models"
+        ? "Provider and model name"
+        : "New " + g.toLowerCase().replace(/ies$/, "y").replace(/s$/, ""),
+    )?.trim();
+    const id = uid();
+    if (
+      n &&
+      (await commit(list, { ...meta, [g]: [...meta[g], { name: n, id }] }))
+    )
+      return id;
+  }
+  async function save(d) {
+    const old = list.find((p) => p.id === d.id);
+    let history = [];
+    if (old) {
+      const { history: prior, uses, share, favorite, id, ...version } = old;
+      history = [version, ...prior];
+    }
+    const next = {
+      ...d,
+      history,
+      uses: old?.uses || [],
+      updated: now(),
+      created: old?.created || now(),
+    };
+    if (await commit([next, ...list.filter((p) => p !== old)])) {
+      setEdit(null);
+      if (home) setTab("Recently updated");
+      else navigate(next.lib || "All prompts");
+    }
+  }
+  async function importFile(f) {
+    if (!f) return;
+    try {
+      const obj = JSON.parse(await f.text()),
+        arr = Array.isArray(obj) ? obj : obj.prompts || [obj];
+      const metadata = structuredClone(meta);
+      if (obj.meta)
+        for (const g of groups)
+          for (const row of obj.meta[g])
+            if (!metadata[g].some((x) => x.id === row.id))
+              metadata[g].push(row);
+      const items = arr.map((p) => {
+        const messages = (p.messages || [msg(p.content || p.prompt)]).map(
+          (m) => {
+            if (typeof m.content !== "string" || !m.content)
+              throw Error("Expected message content");
+            return msg(m.content, m.role);
+          },
+        );
+        if (typeof p.title !== "string" || !messages.length)
+          throw Error("Expected a title and messages");
+        return {
+          ...fresh(""),
+          ...p,
+          id: uid(),
+          messages,
+          share: "",
+          updated: now(),
+          created: p.created || now(),
+        };
+      });
+      if (await commit([...items, ...list], metadata)) navigate("All prompts");
+    } catch (e) {
+      alert("Cannot import. " + e.message);
+    }
+  }
+  const row = (x, I) => (
+    <button
+      key={x}
+      className={page === x ? "active" : ""}
+      onClick={() => navigate(x)}
+    >
+      {typeof I === "string" ? <span>{I}</span> : <I />}
+      {(typeof I === "string" ? name(x)?.slice(I.length).trim() : name(x)) ?? x}
+    </button>
+  );
+  const recent = home && tab === "Recently used";
+  const results = list
+    .filter(
+      (p) =>
+        (!lib || p.lib === page) &&
+        (!(fav || page === "Favorites" || (home && tab === "Favorites")) ||
+          p.favorite) &&
+        (page !== "Published" || p.share) &&
+        (!recent || p.uses.length) &&
+        (!filter || [p.platform, p.model, ...p.tags].includes(filter)) &&
+        matches(
+          [
+            p.title,
+            p.notes,
+            ...p.messages.map((m) => m.content),
+            ...p.tags.map(name),
+          ].join(" "),
+          q,
+        ),
+    )
+    .sort((a, b) =>
+      recent ? b.uses.at(-1) - a.uses.at(-1) : b.updated - a.updated,
+    );
+  const importButton = (
+    <button onClick={() => file.current.click()}>
+      <Upload />
+      Import JSON
+    </button>
+  );
+  const publish = (p) =>
+    location.origin + "/?share=" + db.owner + "." + p.share;
+  function exportPage(p) {
+    const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+    download(
+      '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:17px/1.6 system-ui;max-width:700px;margin:8vh auto;padding:24px;color-scheme:light dark;background:Canvas;color:CanvasText}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style><h1>' +
+        escape(p.title) +
+        "</h1>" +
+        p.messages
+          .map(
+            (m) =>
+              "<b>" +
+              escape(m.role) +
+              "</b><pre>" +
+              escape(m.content) +
+              "</pre>",
+          )
+          .join(""),
+      "published-prompt.html",
+      "text/html",
+    );
+  }
+  return (
+    <>
+      <input
+        hidden
+        type="file"
+        accept=".json"
+        ref={file}
+        onChange={(e) => {
+          importFile(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      {drawer && <div className="shade" onClick={() => show(false)} />}
+      <aside className={drawer ? "shown" : ""}>
+        <h2>
+          <Layers />
+          PromptDock
+        </h2>
+        {pages.slice(0, 4).map((x, i) => row(x, icons[i]))}
+        <div className="row sub">
+          Libraries
+          <Button
+            label="Add library"
+            icon={Plus}
+            onClick={() => add("Libraries")}
+          />
+        </div>
+        {libs
+          .filter((x) => !x.hidden)
+          .map((x) =>
+            row(
+              x.id,
+              x.name.match(/^\p{Extended_Pictographic}/u)?.[0] || Folder,
+            ),
+          )}
+        <div className="sub">Manage</div>
+        {pages.slice(4, 10).map((x, i) => row(x, icons[i + 4]))}
+        <div className="spacer" />
+        {row("Settings", Settings)}
+      </aside>
+      <main>
+        <header>
+          <Button
+            className="hamburger"
+            icon={Menu}
+            label="Navigation"
+            onClick={() => show(true)}
+          />
+          <h1>{home ? "Prompts" : lib?.name || page}</h1>
+          <button
+            className="primary"
+            onClick={group ? () => add(page) : create}
+          >
+            <Plus />
+            {group
+              ? ["New library", "Add platform", "Add model", "Add tag"][
+                  groups.indexOf(page)
+                ]
+              : "New prompt"}
+          </button>
+        </header>
+        {home && (
+          <>
+            <Stats list={list} />
+            <Tabs
+              items={["Recently used", "Recently updated", "Favorites"]}
+              value={tab}
+              set={setTab}
+            />
+          </>
+        )}
+        {group ? (
+          <Manage
+            {...{ q, setQ, meta, list }}
+            group={page}
+            update={(rows) => commit(list, { ...meta, [page]: rows })}
+            open={(x) => {
+              navigate(page === "Libraries" ? x.id : "All prompts");
+              if (page !== "Libraries") filterBy(x.id);
+            }}
+          />
+        ) : page === "Analytics" ? (
+          <Analytics list={list} />
+        ) : page === "Settings" ? (
+          <>
+            <h3>Library data</h3>
+            <div className="row wrap">
+              {importButton}
+              <button
+                onClick={() =>
+                  download({ prompts: list, meta }, "PromptDock.json")
+                }
+              >
+                <Download />
+                Export library
+              </button>
+            </div>
+            <p>
+              Import adds private copies. Exports include notes and version
+              history.
+            </p>
+            <h3>{db.hosted ? "Google account" : "On this Mac"}</h3>
+            {db.hosted ? (
+              <button
+                onClick={async () => {
+                  await api("logout", {});
+                  location.reload();
+                }}
+              >
+                Sign out
+              </button>
+            ) : (
+              <>
+                <p>
+                  Your library stays in Application Support → PromptDock. To
+                  connect Chrome, choose Copy pairing key from the menu bar app
+                  and paste it into the extension.
+                </p>
+                <p>
+                  Published links work on this Mac. Export a published page to
+                  share a standalone copy. Google sign-in and internet links
+                  require a hosted installation.
+                </p>
+              </>
+            )}
+          </>
+        ) : page === "Templates" ? (
+          <>
+            <Finder {...{ q, setQ }}>
+              <select value={category} onChange={(e) => choose(e.target.value)}>
+                <option value="">All categories</option>
+                {templates.map(([c]) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </Finder>
+            {templates
+              .filter(
+                ([c, t, m]) =>
+                  (!category || category === c) && matches(t + m, q),
+              )
+              .map(([c, t, m]) => (
+                <article key={t}>
+                  <small>{c}</small>
+                  <h3>{t}</h3>
+                  <p>{m}</p>
+                  <button onClick={() => setEdit(fresh("", t, m))}>
+                    Use template
+                  </button>
+                </article>
+              ))}
+          </>
+        ) : (
+          <>
+            {!home && (
+              <Finder {...{ q, setQ }}>
+                <select
+                  aria-label="Filter"
+                  value={filter}
+                  onChange={(e) => filterBy(e.target.value)}
+                >
+                  <option value="">All filters</option>
+                  {groups.slice(1).map((g) => (
+                    <optgroup key={g} label={g}>
+                      {meta[g].map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <Button
+                  icon={Star}
+                  label="Favorites only"
+                  className={fav ? "star" : ""}
+                  onClick={() => only(!fav)}
+                />
+                <Button
+                  icon={RefreshCw}
+                  label="Clear filters"
+                  onClick={() => navigate(page)}
+                />
+              </Finder>
+            )}
+            {!results.length && (
+              <div className="empty">
+                <Folder />
+                <h2>
+                  {!list.length
+                    ? "Your library is empty"
+                    : recent
+                      ? "No recently used prompts"
+                      : "No matching prompts"}
+                </h2>
+                {!list.length ? (
+                  <>
+                    <p>Create a prompt or import a JSON file to get started.</p>
+                    {importButton}
+                  </>
+                ) : (
+                  <button onClick={() => navigate("All prompts")}>
+                    View all prompts
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="grid">
+              {results.map((p) => (
+                <article key={p.id}>
+                  <div className="row">
+                    <button className="grow" onClick={() => setEdit(p)}>
+                      {p.title}
+                    </button>
+                    <Button
+                      icon={Star}
+                      label="Favorite"
+                      className={p.favorite ? "star" : ""}
+                      onClick={() =>
+                        commit(
+                          list.map((x) =>
+                            x === p ? { ...p, favorite: !p.favorite } : x,
+                          ),
+                        )
+                      }
+                    />
+                    <Button
+                      icon={Eye}
+                      label="View prompt"
+                      onClick={() => see(p)}
+                    />
+                  </div>
+                  <small>
+                    {p.share ? "Published · " : ""}
+                    {date(recent ? p.uses.at(-1) : p.updated)}
+                  </small>
+                  <p className="excerpt" onClick={() => setEdit(p)}>
+                    {p.messages[0].content}
+                  </p>
+                  <small>
+                    {[p.lib, p.platform, p.model, ...p.tags]
+                      .map(name)
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <footer>
+                    {p.share && (
+                      <>
+                        <Button
+                          icon={Link}
+                          label={
+                            db.hosted
+                              ? "Copy public link"
+                              : "Copy Mac-only link"
+                          }
+                          onClick={() =>
+                            navigator.clipboard.writeText(publish(p))
+                          }
+                        />
+                        <Button
+                          icon={Share}
+                          label="Export published HTML"
+                          onClick={() => exportPage(p)}
+                        />
+                      </>
+                    )}
+                    <button onClick={() => see(p)}>
+                      Use prompt
+                      <ArrowUpRight />
+                    </button>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+      {edit && (
+        <Editor
+          p={edit}
+          existing={list.some((x) => x.id === edit.id)}
+          add={add}
+          meta={meta}
+          save={save}
+          close={() => setEdit(null)}
+          preview={see}
+          remove={async () => {
+            if (
+              confirm("Delete this prompt and its history?") &&
+              (await commit(list.filter((x) => x.id !== edit.id)))
+            )
+              setEdit(null);
+          }}
+        />
+      )}
+      {view && (
+        <Modal title={view.title || "Preview"} close={() => see(null)}>
+          <Reader
+            p={view}
+            use={edit ? null : (p) => commit(null, null, "use", { id: p.id })}
+          />
+        </Modal>
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);
