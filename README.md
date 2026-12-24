@@ -55,6 +55,8 @@ Requires Apple silicon and macOS 14 or later. This build is locally signed and i
 
 **Desktop suggestions are off by default.** To enable them, open the cube → **Desktop suggestions → Turn On**. Allow Cuebit in **System Settings → Privacy & Security → Accessibility**. Use the same Cuebit control to turn suggestions off.
 
+**Sort by → Relevance** ranks prompts on your Mac using the current conversation. Enable Desktop suggestions and allow Accessibility, then open Cuebit from the chat with **Control + Option + P** and choose Relevance. The panel shows how many messages the app made accessible. If the chat only exposes your draft, Cuebit says so. If nothing matches, it shows recent prompts. Use **… → Refresh** for a fresh snapshot. Each row shows its library. You can also sort by Suggested, Recent, Last updated, Most used or Title A–Z.
+
 In ChatGPT, Claude, Gemini or Perplexity, the menu cube turns purple and pulses when a prompt matches. With Reduce Motion it stays still. Open Cuebit to see matches first. Some apps hide their drafts from macOS. Unlabeled multiline editors in those apps can also trigger matches.
 
 ## Privacy and sharing

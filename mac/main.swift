@@ -131,7 +131,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
 
       This requires macOS Accessibility access. Cuebit checks the focused chat editor in those apps. Some apps expose an unlabeled multiline field, so other editors in those apps may also match. Matching happens on this Mac. Cuebit never saves or sends your drafts. Only your library and prompt usage sync.
 
-      Turn suggestions off here at any time.
+      Choose Relevance to rank prompts locally using messages exposed by the active chat window. Cuebit never saves or uploads the conversation. Turn suggestions off here at any time.
       """
     alert.addButton(withTitle: enabled ? "Turn Off" : "Turn On")
     alert.addButton(withTitle: "Cancel")
@@ -210,8 +210,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
         ?? NSScreen.main
     else { return }
     let safe = screen.visibleFrame.insetBy(dx: 8, dy: 8)
-    let width = min(380, safe.width)
-    let height = min(440, safe.height)
+    let width = min(410, safe.width)
+    let height = min(565, safe.height)
     let anchor = item.button?.window?.frame.midX ?? safe.midX
     let x = min(max(anchor - width / 2, safe.minX), safe.maxX - width)
     let y = min(safe.maxY, screen.frame.maxY - NSStatusBar.system.thickness - 8) - height
@@ -323,6 +323,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
 let graphite = Color(red: 0.698, green: 0.604, blue: 1)
 struct PromptRow: View {
   let prompt: Prompt
+  let library: String
   let open: () -> Void
   let copy: () -> Void
   @State private var hovered = false
@@ -334,12 +335,16 @@ struct PromptRow: View {
       Button(action: open) {
         VStack(alignment: .leading) {
           HStack {
-            Text(prompt.title).fontWeight(.medium).lineLimit(1)
+            Text(prompt.title).fontWeight(.medium).lineLimit(2)
             if prompt.favorite == true {
               Image(systemName: "star.fill").font(.caption).foregroundStyle(graphite)
             }
           }
           Text(prompt.text).lineLimit(1).foregroundStyle(.secondary)
+          Text(library).font(.caption).lineLimit(1).foregroundStyle(graphite)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(graphite.opacity(0.10), in: RoundedRectangle(cornerRadius: 5))
+            .padding(.top, 2)
         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
       }.buttonStyle(.plain)
       Button {
@@ -367,7 +372,27 @@ struct PromptRow: View {
   }
 }
 
+enum PromptOrder: String, CaseIterable {
+  case suggested = "Suggested", relevance = "Relevance", recent = "Recent"
+  case updated = "Last updated", used = "Most used", title = "Title A–Z"
+}
+
 struct Panel: View {
+  @State private var order = PromptOrder.suggested
+  @State private var scores = [String: Double]()
+  @State private var context = ""
+
+  private func sorted(_ prompts: [Prompt]) -> [Prompt] {
+    // Items already arrive in recent order. Stable sorting preserves it on ties.
+    switch order {
+    case .suggested, .recent: return prompts
+    case .relevance: return prompts.sorted { scores[$0.id, default: 0] > scores[$1.id, default: 0] }
+    case .updated: return prompts.sorted { $0.updated > $1.updated }
+    case .used: return prompts.sorted { $0.uses.count > $1.uses.count }
+    case .title: return prompts.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+  }
+
   @ObservedObject var dock: Dock
   @State var search = ""
   @State var lib = ""
@@ -441,8 +466,26 @@ struct Panel: View {
           (!favorite || p.favorite == true) && (lib.isEmpty || lib == p.lib)
             && (search.isEmpty || (p.title + p.text).localizedCaseInsensitiveContains(search))
         }
-        let suggested = search.isEmpty ? dock.matches.compactMap { id in results.first { $0.id == id } } : []
-        let ordered = suggested + results.filter { p in !suggested.contains { $0.id == p.id } }
+        HStack {
+          Text("\(results.count) prompt\(results.count == 1 ? "" : "s")").foregroundStyle(.secondary)
+          Spacer()
+          Picker("Sort by", selection: $order) {
+            ForEach(PromptOrder.allCases, id: \.self) { option in Text(option.rawValue).tag(option) }
+          }.fixedSize()
+        }.font(.callout)
+        if order == .relevance {
+          Text(context).font(.caption).foregroundStyle(.secondary)
+            .task(id: dock.status) {
+              scores = [:]
+              context = "Checking this chat on your Mac…"
+              guard !dock.items.isEmpty else { context = ""; return }
+              let result = await dock.suggestions.ranking(for: dock.target)
+              guard !Task.isCancelled else { return }
+              (scores, context) = result
+            }
+        }
+        let suggested = order == .suggested && search.isEmpty ? dock.matches.compactMap { id in results.first { $0.id == id } } : []
+        let ordered = suggested + sorted(results).filter { p in !suggested.contains { $0.id == p.id } }
         if results.isEmpty || dock.status == "Connecting…" {
           Spacer()
           VStack(spacing: 10) {
@@ -462,7 +505,7 @@ struct Panel: View {
                 Text("Other prompts").font(.caption.bold()).foregroundStyle(.secondary)
                   .frame(maxWidth: .infinity, alignment: .leading)
               }
-                PromptRow(prompt: p, open: { chosen = p }, copy: { dock.copy(p, p.text) })
+                PromptRow(prompt: p, library: dock.groups.first { $0.id == p.lib }?.name ?? "No library", open: { chosen = p }, copy: { dock.copy(p, p.text) })
                 Divider()
               }
             }
