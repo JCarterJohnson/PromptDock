@@ -31,15 +31,19 @@
   root.innerHTML = `<style>
 button{display:grid;place-items:center;width:28px;height:28px;appearance:none;border:0;outline:0;background:transparent;color:#bab7c6;cursor:pointer;position:relative;padding:0;overflow:visible}
 svg{width:23px;height:23px;filter:drop-shadow(0 1px 1px #0006);transform-origin:center}
-button:hover,button:focus-visible{color:#d6c5ff}
-button:focus-visible svg{stroke-width:2.5;filter:drop-shadow(0 0 3px #9567ff)}
+button:not(.active):not(:hover):not(:focus-visible) path{fill:currentColor}
+button:focus-visible svg{filter:drop-shadow(0 0 3px #9567ff)}
 .active{color:#c1a5ff}
 .active svg{filter:drop-shadow(0 0 4px #a47aff99)}
 .active:after{content:attr(data-count);position:absolute;left:27px;bottom:2px;font:650 11px/15px system-ui;width:15px;border-radius:50%;color:#1c152b;background:#ccbaff}
 .rolling:after{animation:reveal 1.06s both}
 @keyframes reveal{0%,80%{opacity:0;transform:scale(.6)}94%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
 @media(prefers-color-scheme:light){button{color:#736e85}.active,button:hover,button:focus-visible{color:#794ede}}
-</style><button type="button" title="Open Cuebit" aria-label="Open Cuebit"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"><path d="M12 2 21 7v10l-9 5-9-5V7Z M3 7l9 5 9-5M12 12v10"/><path fill="currentColor" opacity=".35" d="M3 7l9-5 9 5-9 5Z"/></svg></button>`;
+</style><button type="button" title="Open Cuebit" aria-label="Open Cuebit"><svg viewBox="0 0 64 64" aria-hidden="true">
+  <path fill="#c3a6ff" d="M30 3.5Q32 2.4 34 3.5L56 15.6Q57 16.2 56 16.8L33 29.4Q32 30 31 29.4L8 16.8Q7 16.2 8 15.6Z"/>
+  <path fill="#b493ff" d="M6 20.4Q6 19.1 7.2 19.8L29.4 32Q30.4 32.6 30.4 33.8V60Q30.4 61.3 29.2 60.6L8 48.9Q6 47.8 6 45.6Z"/>
+  <path fill="#a47df5" d="M58 20.4Q58 19.1 56.8 19.8L34.6 32Q33.6 32.6 33.6 33.8V60Q33.6 61.3 34.8 60.6L56 48.9Q58 47.8 58 45.6Z"/>
+</svg></button>`;
   const button = root.querySelector("button");
   const icon = button.querySelector("svg");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");

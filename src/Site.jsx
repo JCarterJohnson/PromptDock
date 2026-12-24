@@ -15,10 +15,7 @@ import "./site.css";
 function Logo() {
   return (
     <a className="wordmark" href="/">
-      <svg viewBox="0 0 28 26" aria-hidden="true">
-        <path d="M7 1h15v6H9L7 9v8l2 2h13v6H7l-6-6V7Z" fill="currentColor" />
-        <rect x="17" y="10" width="10" height="6" rx="1" fill="#b29aff" />
-      </svg>
+      <img src="/cuebit.svg?cube" alt="" />
       Cuebit
     </a>
   );

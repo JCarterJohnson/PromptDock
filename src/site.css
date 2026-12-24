@@ -63,7 +63,7 @@
   gap: 9px;
   margin-right: 14px;
 }
-.site .wordmark svg {
+.site .wordmark img {
   width: 26px;
   height: 26px;
 }
@@ -156,7 +156,7 @@
   font-size: 17px;
   margin: 0 8px 14px;
 }
-.folders .wordmark svg {
+.folders .wordmark img {
   width: 20px;
   height: 20px;
 }
@@ -374,8 +374,9 @@
     font-size: 17px;
     gap: 5px;
   }
-  .site .wordmark svg {
+  .site .wordmark img {
     width: 20px;
+    height: 20px;
   }
   .site .intro .row {
     font-size: 14px;

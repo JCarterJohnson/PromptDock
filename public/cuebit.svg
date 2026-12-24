@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<title>Cuebit</title>
-<rect x="100" y="100" width="824" height="824" rx="196" fill="#27272a" stroke="#544e60" stroke-width="4"/>
-<path d="M680 322H474Q310 322 310 512T474 702H680" fill="none" stroke="#d9d9e0" stroke-width="116" stroke-linecap="round"/>
-<rect x="590" y="442" width="165" height="140" rx="38" fill="#b29aff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Cuebit</title>
+  <path fill="#c3a6ff" d="M30 3.5Q32 2.4 34 3.5L56 15.6Q57 16.2 56 16.8L33 29.4Q32 30 31 29.4L8 16.8Q7 16.2 8 15.6Z"/>
+  <path fill="#b493ff" d="M6 20.4Q6 19.1 7.2 19.8L29.4 32Q30.4 32.6 30.4 33.8V60Q30.4 61.3 29.2 60.6L8 48.9Q6 47.8 6 45.6Z"/>
+  <path fill="#a47df5" d="M58 20.4Q58 19.1 56.8 19.8L34.6 32Q33.6 32.6 33.6 33.8V60Q33.6 61.3 34.8 60.6L56 48.9Q58 47.8 58 45.6Z"/>
 </svg>

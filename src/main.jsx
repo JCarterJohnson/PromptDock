@@ -729,7 +729,7 @@ function SignIn({ client }) {
   }, [client]);
   return (
     <div className="signin">
-      <img src="/cuebit.svg" alt="" />
+      <img src="/cuebit.svg?cube" alt="" />
       <h1>Cuebit</h1>
       <p>
         {new URLSearchParams(location.search).get("invite") === "required"
@@ -1423,7 +1423,7 @@ function Workspace({ db, setDB }) {
       <aside className={drawer ? "shown" : ""}>
         <h2>
           <a className="homeBrand" href="/">
-            <img src="/cuebit.svg" alt="" />
+            <img src="/cuebit.svg?cube" alt="" />
             Cuebit
           </a>
         </h2>
