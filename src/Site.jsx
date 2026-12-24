@@ -298,7 +298,7 @@ export function Cover() {
         </p>
         <div className="row">
           <a className="cta" href="/library">
-            Open library
+            Get started
           </a>
           <a href="/community">
             Explore prompts <ArrowRight />
@@ -308,7 +308,7 @@ export function Cover() {
       <Demo />
       <p className="demoNote">
         Screen recordings use sample prompts. You can try the examples above
-        without an invitation.
+        without signing in.
       </p>
       <div className="tour">
         {walkthroughs.map((item) => (
@@ -319,8 +319,8 @@ export function Cover() {
         <h2>Your private library</h2>
         <p>
           Organize prompts into libraries, fill in variables, and see which
-          prompts you use most. Saving to a private library requires an
-          invitation.
+          prompts you use most. Sign in with Google to create your own private
+          library.
         </p>
         <a href="/downloads">
           Get Cuebit for Mac, Chrome and Comet <ArrowRight />
@@ -339,10 +339,7 @@ export function Downloads() {
     <Site>
       <div className="intro">
         <h1>Use Cuebit in your apps.</h1>
-        <p>
-          Pairing requires an invited Google account. Sign in to sync your
-          private library across devices.
-        </p>
+        <p>Sign in with Google to sync your private library across devices.</p>
         <a className="cta" href="/library?devices=1">
           Open downloads in Settings <ArrowRight />
         </a>
@@ -685,8 +682,8 @@ export function Guide() {
           details before sharing and use placeholders for personal information.
         </p>
         <p>
-          Private libraries are invitation-only. Anyone can{" "}
-          <a href="/">try the demo</a> or{" "}
+          <a href="/library">Continue with Google</a> to get your own private
+          library. You can also <a href="/">try the demo</a> or{" "}
           <a href="/community">browse community prompts</a>.
         </p>
       </article>

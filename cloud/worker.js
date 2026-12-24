@@ -114,8 +114,8 @@ async function sendInvitation(env, email) {
         from: "Cuebit <invites@getcuebit.com>",
         to: [email],
         subject: "Your invitation to Cuebit",
-        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><img src="https://getcuebit.com/cuebit-cube.png" width="32" height="32" alt="" style="vertical-align:middle;margin-right:8px;border:0"><strong style="font-size:21px;color:#eeeef0;vertical-align:middle">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, Chrome and Comet.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://getcuebit.com/library" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and browser extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
-        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac, Chrome and Comet.\n\nSign in with the Google account that received this invitation:\nhttps://getcuebit.com/library\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
+        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><img src="https://getcuebit.com/cuebit-cube.png" width="32" height="32" alt="" style="vertical-align:middle;margin-right:8px;border:0"><strong style="font-size:21px;color:#eeeef0;vertical-align:middle">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, Chrome and Comet.</p><p>Continue with Google to open your own private library.</p><a href="https://getcuebit.com/library" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and browser extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
+        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac, Chrome and Comet.\n\nContinue with Google to open your own private library:\nhttps://getcuebit.com/library\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
       }),
     });
     return response.ok && Boolean((await response.json()).id);
@@ -487,7 +487,14 @@ export default {
     h.set("Cache-Control", "no-store");
     h.set("X-Content-Type-Options", "nosniff");
     h.set("Referrer-Policy", "strict-origin");
-    h.set("X-Robots-Tag", "noindex, nofollow");
+    const url = new URL(r.url);
+    if (
+      url.pathname === "/library" ||
+      url.pathname === "/login" ||
+      url.pathname.startsWith("/api/") ||
+      url.searchParams.has("share") ||
+      url.searchParams.has("invite")
+    ) h.set("X-Robots-Tag", "noindex, nofollow");
     h.set(
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; connect-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https://*.googleusercontent.com; frame-ancestors 'none'; base-uri 'none'",

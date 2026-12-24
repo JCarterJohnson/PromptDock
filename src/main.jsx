@@ -733,8 +733,8 @@ function SignIn({ client }) {
       <h1>Cuebit</h1>
       <p>
         {new URLSearchParams(location.search).get("invite") === "required"
-          ? "Access is by invitation. Choose the Google account that was invited or ask the owner for access."
-          : "Sign in with your invited Google account."}
+          ? "This account doesn’t have access. Try another Google account or contact support@getcuebit.com."
+          : "Continue with Google to create or open your private prompt library."}
       </p>
       <div ref={ref} />
       <p><a href="/privacy">Privacy policy</a></p>
@@ -796,7 +796,7 @@ function Invitations({ db }) {
         notify(
           result.sent
             ? "Invitation sent to " + email.trim().toLowerCase() + "."
-            : "Access granted, but email delivery wasn’t confirmed. Use Resend or Copy invite below.",
+            : "Email delivery wasn’t confirmed. Use Resend or Copy invite below.",
         );
       } else
         notify(
@@ -817,8 +817,7 @@ function Invitations({ db }) {
     <section className="invites">
       <h3>Invitations</h3>
       <p>
-        Only invited Google accounts can join. Each person gets a private
-        library. We’ll email a sign-in link to the address you enter.
+        Anyone can join with Google. Send an optional email invitation or manage existing members below. Canceling an invitation doesn’t block sign-up.
       </p>
       <form
         className="row wrap"
@@ -1528,7 +1527,7 @@ function Workspace({ db, setDB }) {
                   if (result.login) return location.reload();
                   alert("Request sent. Watch your email for a reply.");
                 } catch {
-                  alert("Could not confirm your request. Contact the person who invited you.");
+                  alert("Could not confirm your request. Email support@getcuebit.com.");
                 }
               }}>Contact Cuebit about privacy</button>
             </p>

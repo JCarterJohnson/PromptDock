@@ -39,7 +39,7 @@ const pages = [
     "/downloads",
     Downloads,
     "Download and Pair Cuebit for Mac, Chrome and Comet",
-    "Set up the menu bar app and browser extension with your invited Cuebit account. Pair each device to sync your prompt library.",
+    "Set up the menu bar app and browser extension with your Google account. Pair each device to sync your prompt library.",
   ],
   [
     "/community",

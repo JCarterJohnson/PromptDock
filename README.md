@@ -6,11 +6,11 @@ Cuebit is an AI prompt manager. Save a prompt once, then find it on the web, in 
 
 [Open Cuebit](https://getcuebit.com/) · [Prompt templates and guide](https://getcuebit.com/prompt-library) · [My library](https://getcuebit.com/library) · [Downloads & devices](https://getcuebit.com/library?devices=1) · [Community](https://getcuebit.com/community) · [Privacy](https://getcuebit.com/privacy)
 
-**Cuebit is invite-only.** Anyone can try the [homepage demo](https://getcuebit.com/) or browse Community. To save prompts or pair the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
+**Anyone can [sign up with Google](https://getcuebit.com/library).** Each account gets its own private library. Try the [homepage demo](https://getcuebit.com/) or browse Community without signing in.
 
 ## Save your first prompt
 
-1. Open [My library](https://getcuebit.com/library) and sign in with the Google account that received your invitation.
+1. Open [My library](https://getcuebit.com/library) and sign in with your Google account.
 2. Choose **New prompt**. Give it a title like **Meeting summary** and paste the example below into the message field.
 3. Leave **Visibility** set to **Private** and select **Save prompt**.
 4. Open the prompt and fill in the notes field. Copy the result into your chat and review it before sending.
@@ -75,7 +75,7 @@ Browse **Trending**, **Top all time** or **Newest** by category. Signed-in membe
 
 ## Common questions
 
-**My invitation didn’t work.** Check the exact Google email, including any alias. Ask the sender to check your invitation or resend the email.
+**Do I need an invitation?** No. Choose Continue with Google. Use the same Google account each time to open the same library.
 
 **My prompts aren’t showing up.** Check the website account, clear search and Favorites filters, then refresh the side panel or use **… → Refresh** on Mac. Signing out on the web leaves paired devices connected. Revoke a lost key in **Downloads & devices** by disconnecting only that device. Pair it again for a new key.
 

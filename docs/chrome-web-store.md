@@ -2,7 +2,7 @@
 
 [Developer Dashboard](https://chrome.google.com/webstore/devconsole) · [Google’s publishing guide](https://developer.chrome.com/docs/webstore/publish) · [User setup](../README.md)
 
-Choose **Public** for a searchable listing. Explain before installation that pairing requires an invitation. The GitHub repository is public and registration stays closed.
+Choose **Public** for a searchable listing. Pairing requires a Cuebit account. Anyone can sign up with Google.
 
 ## Prepare the release
 
@@ -25,17 +25,17 @@ Start with a fresh output filename when the packaged files change. Check that th
 
 **Name** — Cuebit
 
-**Short description** — Find, save and insert prompts from your Cuebit library in a browser side panel. An invitation is required.
+**Short description** — Find, save and insert prompts from your Cuebit library in a browser side panel.
 
 **Description**
 
-> Cuebit requires an invitation and a paired Cuebit account. You can explore the demo at https://getcuebit.com/ before installing.
+> Sign up with Google and pair the extension with your private Cuebit library. You can explore the demo at https://getcuebit.com/ before installing.
 >
 > Keep reusable prompts beside your chat. Search by title, narrow the list to a library or favorite, and copy a prompt or insert it into the active editor. Fill in variables for a specific task, or save a new private prompt without leaving the page.
 >
 > On supported AI chat sites, a small cube lights up when your draft resembles a saved prompt. Click it to see suggestions. Choose Relevance to rank prompts against the messages loaded in your current chat and draft. Matching runs in your browser. Cuebit syncs your saved library and usage with your account. Turn the cube off in the extension’s Settings tab.
 >
-> To connect, sign in with your invited Google account, open Downloads & devices and choose Pair next to Chrome. Paste the key into Cuebit and select Connect.
+> To connect, sign in with your Google account, open Downloads & devices and choose Pair next to Chrome. Paste the key into Cuebit and select Connect.
 
 **Single purpose** — Help people save, find and reuse prompts from their private Cuebit library while browsing.
 
