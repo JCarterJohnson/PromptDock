@@ -15,7 +15,7 @@
 
 ```sh
 mkdir -p build
-(cd extension && zip -X -q ../build/Cuebit-Web-Store.zip manifest.json background.js cube.js matcher.js popup.html popup.css popup.js icons/*.png)
+(cd extension && zip -X -q ../build/Cuebit-Web-Store.zip manifest.json background.js cube.js matcher.js relevance.js popup.html popup.css popup.js icons/*.png)
 unzip -Z1 build/Cuebit-Web-Store.zip
 ```
 
@@ -33,7 +33,7 @@ Start with a fresh output filename when the packaged files change. Check that th
 >
 > Keep reusable prompts beside your chat. Search by title, narrow the list to a library or favorite, and copy a prompt or insert it into the active editor. Fill in variables for a specific task, or save a new private prompt without leaving the page.
 >
-> On supported AI chat sites, a small cube lights up when your draft resembles a saved prompt. Click it to see suggestions. Matching runs in your browser. Cuebit syncs your saved library and usage with your account. Turn the cube off in the extension’s Settings tab.
+> On supported AI chat sites, a small cube lights up when your draft resembles a saved prompt. Click it to see suggestions. Choose Relevance to rank prompts against the messages loaded in your current chat and draft. Matching runs in your browser. Cuebit syncs your saved library and usage with your account. Turn the cube off in the extension’s Settings tab.
 >
 > To connect, sign in with your invited Google account, open Downloads & devices and choose Pair next to Chrome. Paste the key into Cuebit and select Connect.
 
@@ -49,7 +49,7 @@ Review [Google’s privacy fields](https://developer.chrome.com/docs/webstore/cw
 | activeTab and scripting | Inserts the selected prompt in a focused editor after the user requests it. |
 | storage | Saves the pairing key and cube preference locally. Keeps a prompt search index in browser session storage. |
 | clipboardWrite | Copies a prompt when the user clicks Copy. |
-| Listed chat sites | Finds the composer, reads draft text for local matching and displays the cube. See the manifest for the exact list. |
+| Listed chat sites | Finds the composer, reads draft text for local matching and displays the cube. Relevance reads loaded messages in the active chat for local sorting only. See the manifest for the exact list. |
 
 The extension sends the pairing credential to Cuebit to fetch prompts and libraries, save prompts and record uses. Matching runs in bundled JavaScript. Normalized draft terms stay inside the extension. Distinguish local processing from synced account content. Do not claim that Cuebit handles no user data. The hosted library uses Google sign-in, Cloudflare and Resend. The extension handles authentication information, user-provided content and prompt usage. Its code runs from the uploaded package.
 

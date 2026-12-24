@@ -130,6 +130,44 @@ header button[aria-pressed="true"] {
   background: #413a52;
   color: var(--accent);
 }
+.sorting,
+.sorting label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.sorting {
+  justify-content: space-between;
+}
+.sorting select {
+  width: auto;
+  flex: none;
+  margin: 0;
+  font-size: 13px;
+  padding: 4px 6px;
+  color: #ededf0;
+  background: transparent;
+}
+.context:not(:empty) {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.libraryTag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 7px;
+  margin-top: 7px;
+  color: var(--accent);
+  font-size: 12px;
+  background: #b29aff14;
+  border-radius: 5px;
+}
 section {
   border-top: 1px solid var(--line);
   margin-top: 15px;

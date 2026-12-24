@@ -92,7 +92,43 @@ let draft = { title: "", content: "", lib: "" },
   refreshing = false;
 if (!chrome.runtime.getManifest().side_panel)
   document.body.classList.add("legacy");
+let order = "Suggested",
+  discussionPort,
+  generation = 0;
+function stopDiscussion() {
+  generation++;
+  discussionPort?.disconnect();
+  discussionPort = null;
+}
+async function watchDiscussion() {
+  stopDiscussion();
+  if (view !== "Use" || order !== "Relevance" || document.hidden) return;
+  const current = generation;
+  const results = main.querySelector("section");
+  const show = (detail) =>
+    results.dispatchEvent(new CustomEvent("discussion", { detail }));
+  show(null);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (current !== generation) return;
+  if (!tab) return show({ terms: [], count: 0 });
+  const port = chrome.tabs.connect(tab.id, { name: "cuebit:relevance" });
+  discussionPort = port;
+  port.onMessage.addListener((data) => {
+    if (current === generation) show(data);
+  });
+  port.onDisconnect.addListener(() => {
+    void chrome.runtime.lastError;
+    if (current === generation) show({ terms: [], count: 0 });
+  });
+}
+chrome.tabs.onActivated.addListener(watchDiscussion);
+chrome.tabs.onUpdated.addListener((_, change, tab) => {
+  if (tab.active && change.status === "complete" && order === "Relevance")
+    watchDiscussion();
+});
+document.addEventListener("visibilitychange", watchDiscussion);
 function shell(name) {
+  stopDiscussion();
   view = name;
   main.replaceChildren();
   const head = el("header");
@@ -176,6 +212,7 @@ function settings() {
   el("p", "Disconnect removes the saved key from this browser only.");
   el("button", "Disconnect", async () => {
     await chrome.storage.local.remove("key");
+    order = "Suggested";
     query = lib = "";
     favorites = false;
     draft = { title: "", content: "", lib: "" };
@@ -286,7 +323,15 @@ function list(focus = true) {
   bar.className = "search";
   const search = el("input", "", null, bar);
   search.type = "search";
-  const reload = el("button", "↻", refresh, bar);
+  const reload = el(
+    "button",
+    "↻",
+    () => {
+      watchDiscussion();
+      return refresh();
+    },
+    bar,
+  );
   reload.title = "Refresh prompts";
   reload.setAttribute("aria-label", reload.title);
   search.placeholder = "Search prompts";
@@ -311,7 +356,49 @@ function list(focus = true) {
   filters.lastElementChild.setAttribute("aria-pressed", String(favorites));
   const status = el("p");
   status.setAttribute("role", "status");
+  const sorting = el("div");
+  sorting.className = "sorting";
+  const count = el("span", "", null, sorting);
+  const label = el("label", "Sort by", null, sorting);
+  const sort = el("select", "", null, label);
+  for (const name of [
+    "Suggested",
+    "Relevance",
+    "Recent",
+    "Last updated",
+    "Most used",
+    "Title A–Z",
+  ])
+    el("option", name, null, sort);
+  sort.value = order;
+  const hint = el("div");
+  hint.className = "context";
+  let scores = new Map();
+  sort.onchange = () => {
+    order = sort.value;
+    hint.textContent = "";
+    watchDiscussion();
+    render();
+  };
   const results = el("section");
+  results.addEventListener("discussion", ({ detail }) => {
+    scores = detail ? rankDiscussion(db.prompts, detail.terms) : new Map();
+    hint.textContent = !detail
+      ? "Checking this chat locally…"
+      : !detail.terms.length
+        ? "No chat text available. Showing recent prompts."
+        : ![...scores.values()].some(Boolean)
+          ? "No matches in this chat. Showing recent prompts."
+          : detail.count
+            ? "Ranked locally using " +
+              detail.count +
+              " loaded message" +
+              (detail.count === 1 ? "" : "s") +
+              " in this chat."
+            : "Draft only. No conversation messages detected.";
+    render();
+  });
+  watchDiscussion();
   search.oninput = () => {
     query = search.value;
     render();
@@ -320,14 +407,14 @@ function list(focus = true) {
   function render() {
     results.replaceChildren();
     const matches =
-      query || lib || favorites
+      order !== "Suggested" || query || lib || favorites
         ? []
         : suggestions.filter((id) => db.prompts.some((p) => p.id === id));
     const position = (p) =>
       matches.includes(p.id) ? matches.indexOf(p.id) : 99;
     if (matches.length) el("h3", "Suggested for this chat", null, results);
     let rest = false;
-    for (const p of db.prompts
+    const filtered = db.prompts
       .filter(
         (p) =>
           (!lib || p.lib === lib) &&
@@ -336,11 +423,28 @@ function list(focus = true) {
             .toLowerCase()
             .includes(query.toLowerCase()),
       )
-      .sort(
-        (a, b) =>
-          position(a) - position(b) ||
-          (b.uses.at(-1) || b.updated) - (a.uses.at(-1) || a.updated),
-      )) {
+      .sort((a, b) => {
+        const recent =
+          (b.uses.at(-1) || b.updated) - (a.uses.at(-1) || a.updated);
+        switch (order) {
+          case "Relevance":
+            return (scores.get(b.id) || 0) - (scores.get(a.id) || 0) || recent;
+          case "Recent":
+            return recent;
+          case "Last updated":
+            return b.updated - a.updated;
+          case "Most used":
+            return b.uses.length - a.uses.length || recent;
+          case "Title A–Z":
+            return a.title.localeCompare(b.title);
+          default:
+            return position(a) - position(b) || recent;
+        }
+      });
+    count.textContent =
+      filtered.length + (filtered.length === 1 ? " prompt" : " prompts");
+    const libraries = new Map(db.meta.Libraries.map((l) => [l.id, l.name]));
+    for (const p of filtered) {
       if (matches.length && !matches.includes(p.id) && !rest) {
         el("h3", "All other prompts", null, results);
         rest = true;
@@ -354,6 +458,8 @@ function list(focus = true) {
         row,
       );
       el("small", p.messages[0].content, null, item);
+      el("span", libraries.get(p.lib) || "No library", null, item).className =
+        "libraryTag";
       quickCopy(p, row, status);
     }
     if (!results.childElementCount) {

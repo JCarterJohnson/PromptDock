@@ -41,6 +41,7 @@ Cuebit currently installs manually. Chrome 116 or newer and compatible Comet ver
 - Open the cube or press **Option + Shift + P** on Mac (**Alt + Shift + P** on Windows). Search under **Use** or choose **Add → Save private prompt**.
 - Hover over a row and click the overlapping squares to copy the full template with its placeholders. Open the row first to fill in variables.
 - To insert a prompt, focus the chat box, open Cuebit from that tab and choose **Insert into page**. Use **Copy** if the editor blocks insertion.
+- **Use → Sort by** lets you choose Suggested (draft matches first), Relevance, Recent, Last updated, Most used or Title A–Z. Each prompt shows its library. Relevance compares loaded messages in the active conversation and your draft locally. Repeated topics, distinctive phrases and title matches count more. If messages are unavailable it uses the draft, then falls back to recent prompts.
 - **Settings → Show the suggestion cube on AI sites** controls automatic suggestions. It starts on. The cube lights up when your draft resembles a saved prompt. Click the glowing cube to see up to three suggestions in a bubble. Choose a title to append its prompt to your draft, or use the copy icon to leave your draft alone. Press Escape to dismiss. The toolbar cube opens the full library. Nothing is sent automatically.
 
 ## Install the Mac app

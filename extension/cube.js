@@ -295,6 +295,109 @@ aside footer:not(:empty){padding:6px 9px;color:#d6c7ff;font-size:12px}
   // Rich-text editors can update their document on paste without an input event.
   const edits = new MutationObserver(input);
   const resize = new ResizeObserver(schedule);
+  function findEditor() {
+    return [...document.querySelectorAll(selector)].find(
+      (x) =>
+        (x.isContentEditable || x.tagName === "TEXTAREA") &&
+        !x.closest("[role=dialog],aside,nav,[role=search]") &&
+        x.getBoundingClientRect().width > 100 &&
+        x.getClientRects().length,
+    );
+  }
+  // Only an open panel sorted by relevance requests the current conversation.
+  const messages = {
+    "chatgpt.com": [
+      'main [data-message-author-role="user"]',
+      'main [data-message-author-role="assistant"]',
+    ],
+    "claude.ai": [
+      '[data-testid="user-message"]',
+      '.font-claude-response,[data-testid="assistant-message"]',
+    ],
+    "gemini.google.com": ["user-query", "model-response"],
+    "aistudio.google.com": ["ms-chat-turn.user", "ms-chat-turn.model"],
+    "copilot.microsoft.com": [
+      '[data-content="user-message"]',
+      '[data-content="ai-message"]',
+    ],
+    "perplexity.ai": [
+      'main [data-testid="query"]',
+      'main [data-testid="answer"]',
+    ],
+    "grok.com": ["main .message-bubble.user", "main .message-bubble.assistant"],
+    "chat.deepseek.com": [
+      ".ds-message:has(.ds-message__content--user)",
+      ".ds-message .ds-markdown",
+    ],
+    "chat.mistral.ai": [
+      '[data-message-author-role="user"]',
+      '[data-message-author-role="assistant"]',
+    ],
+    "chat.qwen.ai": [".user-message-content", ".response-message-content"],
+    "kimi.com": [".segment-user", ".segment-assistant"],
+    "poe.com": [
+      '[class*="ChatMessage_humanMessage"]',
+      '[class*="ChatMessage_botMessage"]',
+    ],
+  };
+  function discussion() {
+    const [user, assistant] = messages[host] || [
+      '[data-testid="user-message"]',
+      '[data-testid="assistant-message"]',
+    ];
+    const both = user + "," + assistant;
+    const turns = [];
+    for (const node of document.querySelectorAll(both)) {
+      if (
+        node.closest(
+          "nav,aside,[role=dialog],[aria-hidden=true],[contenteditable=true]",
+        ) ||
+        node.parentElement?.closest(both) ||
+        !node.getClientRects().length
+      )
+        continue;
+      const text = node.innerText.trim();
+      if (text) turns.push({ text, weight: node.matches(user) ? 1 : 0.65 });
+    }
+    const editor = findEditor();
+    const draft = (editor?.value ?? editor?.innerText ?? "").trim();
+    const count = turns.length;
+    if (draft) turns.push({ text: draft, weight: 1.4 });
+    return { turns, count };
+  }
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== "cuebit:relevance") return;
+    let previous;
+    function update() {
+      if (document.hidden) return;
+      const { turns, count } = discussion();
+      const signature = JSON.stringify(turns);
+      if (signature === previous) return;
+      previous = signature;
+      port.postMessage({ count, terms: discussionTerms(turns) });
+    }
+    let timer;
+    function scheduleUpdate() {
+      if (!timer)
+        timer = setTimeout(() => {
+          timer = null;
+          update();
+        }, 1000);
+    }
+    const changes = new MutationObserver(scheduleUpdate);
+    changes.observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    document.addEventListener("input", scheduleUpdate, true);
+    port.onDisconnect.addListener(() => {
+      clearTimeout(timer);
+      changes.disconnect();
+      document.removeEventListener("input", scheduleUpdate, true);
+    });
+    update();
+  });
   function place() {
     frame = 0;
     if (!chrome.runtime.id) {
@@ -313,13 +416,7 @@ aside footer:not(:empty){padding:6px 9px;color:#d6c7ff;font-size:12px}
       edits.disconnect();
       field?.removeEventListener("input", input);
       resize.disconnect();
-      field = [...document.querySelectorAll(selector)].find(
-        (x) =>
-          (x.isContentEditable || x.tagName === "TEXTAREA") &&
-          !x.closest("[role=dialog],aside,nav,[role=search]") &&
-          x.getBoundingClientRect().width > 100 &&
-          x.getClientRects().length,
-      );
+      field = findEditor();
       if (!field) {
         anchor.style.display = "none";
         mark([]);
