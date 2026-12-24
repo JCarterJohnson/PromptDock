@@ -46,6 +46,16 @@ const CueMatch = (() => {
     "recipe recipes",
     "meal meals",
     "script scripts",
+    "supplement supplements",
+    "dosage dosages dose doses dosing",
+    "citation citations",
+    "footnote footnotes",
+    "screenshot screenshots",
+    "choice choices",
+    "problem problems",
+    "exam exams",
+    "story stories",
+    "file files",
   ]) {
     const [first, ...aliases] = group.split(" ");
     for (const alias of aliases) forms.set(alias, first);
@@ -105,8 +115,15 @@ const CueMatch = (() => {
         bodyPair = phrase(body);
       const coverage = shared.length / Math.min(q.length, 8);
       const titleCoverage = titleHits / Math.max(1, names.size);
+      // Two distinctive terms can identify a short request even in a different order.
+      const distinctive = shared.filter((w) => weights[w] >= 3);
+      const specificPair =
+        coverage >= 0.5 &&
+        distinctive.length >= 2 &&
+        distinctive.some((w) => names.has(w));
       // Avoid two incidental words buried in a long template.
       if (
+        !specificPair &&
         !titlePair &&
         !(titleHits >= 2 && titleCoverage >= 0.5) &&
         !(
