@@ -290,7 +290,48 @@ async function handle(r, env) {
     ]);
     return json({ secret });
   }
-  if (post && path === "/api/use") {
+  if (post && kind === "Chrome" && path === "/api/prompts") {
+    const { title, content, lib = "" } = await r.json();
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof content !== "string" ||
+      !content.trim() ||
+      typeof lib !== "string"
+    )
+      return fail("Enter a title and prompt.");
+    if (lib) {
+      const meta = await sql(
+        "SELECT meta FROM accounts WHERE id=?",
+        account,
+      ).first("meta");
+      if (!JSON.parse(meta)?.Libraries?.some((row) => row.id === lib))
+        return fail("Library unavailable");
+    }
+    const id = crypto.randomUUID(),
+      now = Date.now();
+    const prompt = {
+      id,
+      title: title.trim(),
+      lib,
+      messages: [{ role: "User", content }],
+      tags: [],
+      uses: [],
+      history: [],
+      created: now,
+      updated: now,
+      share: "",
+    };
+    await env.DB.batch([
+      sql(
+        "INSERT INTO account_prompts(account_id,id,data) VALUES (?,?,?)",
+        account,
+        id,
+        JSON.stringify(prompt),
+      ),
+      sql("UPDATE accounts SET rev=rev+1 WHERE id=?", account),
+    ]);
+  } else if (post && path === "/api/use") {
     const { id } = await r.json();
     if (!id) return fail("Missing prompt");
     const [used] = await env.DB.batch([

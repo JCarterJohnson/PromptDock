@@ -26,21 +26,23 @@ function el(tag, text, click, parent = main) {
   parent.append(x);
   return x;
 }
-async function request(path, id) {
+async function request(path, body) {
   const r = await fetch(origin + "/api/" + path, {
     credentials: "omit",
     headers: {
       Authorization: "Bearer " + key,
       "Content-Type": "application/json",
     },
-    method: id ? "POST" : "GET",
-    body: id ? JSON.stringify({ id }) : undefined,
+    method: body ? "POST" : "GET",
+    body: body ? JSON.stringify(body) : undefined,
   });
   if (!r.ok) throw Error("Check your connection or pairing key.");
   return r.json();
 }
 async function start() {
   main.replaceChildren();
+  db = null;
+  view = "connect";
   const loading = el("p", "Syncing library…");
   loading.setAttribute("role", "status");
   key = (await chrome.storage.local.get("key")).key;
@@ -53,7 +55,8 @@ async function start() {
     loading.textContent = "Check your connection or pairing key.";
   }
   if (!key) loading.remove();
-  el("h3", "Connect Cuebit").className = "brand";
+  el("strong", "Cuebit").className = "brand";
+  el("h3", "Connect your library");
   el("button", "Open Cuebit ↗", () =>
     chrome.tabs.create({ url: origin + "/library?devices=1" }),
   );
@@ -77,35 +80,165 @@ async function start() {
     }
   });
 }
-function list() {
+let draft = { title: "", content: "", lib: "" },
+  view = "",
+  refreshing = false;
+if (!chrome.runtime.getManifest().side_panel)
+  document.body.classList.add("legacy");
+function shell(name) {
+  view = name;
   main.replaceChildren();
-  const row = el("header");
-  el("strong", "Cuebit", null, row).className = "brand";
+  const head = el("header");
+  el("strong", "Cuebit", null, head).className = "brand";
   el(
     "button",
-    "Library ↗",
+    "Open library ↗",
     () => chrome.tabs.create({ url: origin + "/library" }),
-    row,
+    head,
   );
-  el(
-    "button",
-    "Disconnect",
-    async () => {
-      await chrome.storage.local.remove("key");
-      start();
-    },
-    row,
+  const nav = el("nav");
+  for (const [label, action] of [
+    [
+      "Use",
+      () => {
+        list();
+        return refresh();
+      },
+    ],
+    ["Add", add],
+    ["Settings", settings],
+  ]) {
+    const b = el("button", label, action, nav);
+    b.setAttribute("aria-pressed", String(name === label));
+  }
+}
+function settings() {
+  shell("Settings");
+  el("h3", "Library connection");
+  el("button", "Manage devices ↗", () =>
+    chrome.tabs.create({ url: origin + "/library?devices=1" }),
   );
-  const search = el("input");
+  el("p", "Disconnect removes the saved key from this browser only.");
+  el("button", "Disconnect", async () => {
+    await chrome.storage.local.remove("key");
+    query = lib = "";
+    favorites = false;
+    draft = { title: "", content: "", lib: "" };
+    view = "";
+    await start();
+  });
+}
+function picker(container, value, empty) {
+  const select = el("select", "", null, container);
+  select.setAttribute("aria-label", "Library");
+  el("option", empty, null, select).value = "";
+  for (const l of db.meta.Libraries)
+    el("option", l.name, null, select).value = l.id;
+  select.value = value;
+  return select;
+}
+function add() {
+  shell("Add");
+  const form = el("form");
+  const title = el("input", "", null, el("label", "Title", null, form));
+  title.required = true;
+  title.value = draft.title;
+  title.placeholder = "Name your prompt";
+  const content = el("textarea", "", null, el("label", "Prompt", null, form));
+  content.required = true;
+  content.value = draft.content;
+  content.placeholder = "Write a prompt. Use {{topic}} for a variable.";
+  const select = picker(
+    el("label", "Library", null, form),
+    draft.lib,
+    "No library",
+  );
+  form.oninput = () => {
+    draft = { title: title.value, content: content.value, lib: select.value };
+  };
+  const status = el("p", "", null, form);
+  status.setAttribute("role", "status");
+  const save = el("button", "Save private prompt", null, form);
+  save.className = "primary";
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (save.disabled) return;
+    if (!title.value.trim() || !content.value.trim()) {
+      status.textContent = "Enter a title and prompt.";
+      return;
+    }
+    save.disabled = true;
+    main.querySelector("nav").inert = true;
+    form.inert = true;
+    try {
+      db = await request("prompts", {
+        title: title.value,
+        content: content.value,
+        lib: select.value,
+      });
+      draft = { title: "", content: "", lib: "" };
+      query = lib = "";
+      favorites = false;
+      list();
+    } catch {
+      save.disabled = false;
+      form.inert = false;
+      main.querySelector("nav").inert = false;
+      status.textContent = "Couldn’t save. Check your connection and library.";
+    }
+  };
+  title.focus();
+}
+async function refresh() {
+  if (view !== "Use" || !db || refreshing) return;
+  refreshing = true;
+  const activeKey = key;
+  try {
+    const updated = await request("library");
+    if (activeKey !== key || !db) return;
+    if (view === "Use") main.querySelector("[role=status]").textContent = "";
+    if (JSON.stringify(db) === JSON.stringify(updated)) return;
+    db = updated;
+    if (view === "Use") {
+      const field = main.querySelector("input"),
+        pos = field.selectionStart;
+      const focused = document.activeElement === field;
+      list(false);
+      if (focused) {
+        const next = main.querySelector("input");
+        next.focus();
+        next.setSelectionRange(pos, pos);
+      }
+    }
+  } catch {
+    if (view === "Use" && db)
+      main.querySelector("[role=status]").textContent =
+        "Couldn’t refresh. Check your connection or pairing.";
+  } finally {
+    refreshing = false;
+  }
+}
+window.addEventListener("focus", () => {
+  if (view === "Use") refresh();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refresh();
+});
+function list(focus = true) {
+  shell("Use");
+  const bar = el("div");
+  bar.className = "search";
+  const search = el("input", "", null, bar);
+  search.type = "search";
+  const reload = el("button", "↻", refresh, bar);
+  reload.title = "Refresh prompts";
+  reload.setAttribute("aria-label", reload.title);
   search.placeholder = "Search prompts";
   search.value = query;
-  search.focus();
+  if (focus) search.focus();
+  if (!db.meta.Libraries.some((l) => l.id === lib)) lib = "";
   const filters = el("header"),
-    select = el("select", "", null, filters);
-  el("option", "All libraries", null, select).value = "";
-  for (const l of db.meta?.Libraries || [])
-    el("option", l.name, null, select).value = l.id;
-  select.value = lib;
+    select = picker(filters, lib, "All libraries");
   select.onchange = () => {
     lib = select.value;
     render();
@@ -119,6 +252,8 @@ function list() {
     },
     filters,
   );
+  filters.lastElementChild.setAttribute("aria-pressed", String(favorites));
+  el("p").setAttribute("role", "status");
   const results = el("section");
   search.oninput = () => {
     query = search.value;
@@ -146,21 +281,35 @@ function list() {
       );
       el("small", p.messages[0].content, null, item);
     }
-    if (!results.childElementCount)
+    if (!results.childElementCount) {
+      const empty = el("div", "", null, results);
+      empty.className = "empty";
       el(
-        "p",
-        db.prompts.length
-          ? "No matches"
-          : "Create your first prompt in Library.",
+        "h3",
+        db.prompts.length ? "No matching prompts" : "No prompts yet",
         null,
-        results,
+        empty,
       );
+      if (!db.prompts.length) el("button", "Add a prompt", add, empty);
+      else
+        el(
+          "button",
+          "Clear filters",
+          () => {
+            lib = query = "";
+            favorites = false;
+            list();
+          },
+          empty,
+        );
+    }
   }
   render();
 }
 function detail(p) {
-  main.replaceChildren();
-  el("button", "‹ Back", list);
+  shell("Use");
+  view = "detail";
+  el("button", "‹ Back", () => list());
   el("h3", p.title);
   const text = p.messages
     .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
@@ -179,7 +328,7 @@ function detail(p) {
     status = el("p"),
     row = el("header");
   async function done() {
-    db = await request("use", p.id).catch(() => {
+    db = await request("use", { id: p.id }).catch(() => {
       status.textContent = "Prompt used. Usage count couldn’t sync.";
       return db;
     });
@@ -247,7 +396,7 @@ function detail(p) {
         return;
       }
       await done();
-      window.close();
+      if (status.textContent === "Inserting…") status.textContent = "Inserted";
     },
     row,
   );
