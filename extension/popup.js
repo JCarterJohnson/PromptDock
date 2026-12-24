@@ -309,7 +309,8 @@ function list(focus = true) {
     filters,
   );
   filters.lastElementChild.setAttribute("aria-pressed", String(favorites));
-  el("p").setAttribute("role", "status");
+  const status = el("p");
+  status.setAttribute("role", "status");
   const results = el("section");
   search.oninput = () => {
     query = search.value;
@@ -344,13 +345,16 @@ function list(focus = true) {
         el("h3", "All other prompts", null, results);
         rest = true;
       }
+      const row = el("div", "", null, results);
+      row.className = "promptRow";
       const item = el(
         "button",
         (p.favorite ? "★ " : "") + p.title,
         () => detail(p),
-        results,
+        row,
       );
       el("small", p.messages[0].content, null, item);
+      quickCopy(p, row, status);
     }
     if (!results.childElementCount) {
       const empty = el("div", "", null, results);
@@ -377,14 +381,51 @@ function list(focus = true) {
   }
   render();
 }
+function promptText(p) {
+  return p.messages
+    .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
+    .join("\n\n");
+}
+async function recordUse(p, status) {
+  const activeKey = key;
+  const next = await request("use", { id: p.id }).catch(() => {
+    status.textContent = "Prompt used. Usage count couldn’t sync.";
+    return null;
+  });
+  if (next && key === activeKey) db = next;
+}
+
+function quickCopy(p, row, status) {
+  const copy = el(
+    "button",
+    "",
+    async () => {
+      await navigator.clipboard.writeText(promptText(p));
+      copy.classList.add("copied");
+      copy.title = "Copied";
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        copy.classList.remove("copied");
+        copy.title = label;
+      }, 1500);
+      await recordUse(p, status);
+    },
+    row,
+  );
+  let reset;
+  const label = "Copy " + p.title;
+  copy.className = "quickCopy";
+  copy.title = label;
+  copy.setAttribute("aria-label", label);
+  copy.innerHTML =
+    '<svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><g><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></g><path d="m5 12 4 4L20 5"/></svg>';
+}
 function detail(p) {
   shell("Use");
   view = "detail";
   el("button", "‹ Back", () => list());
   el("h3", p.title);
-  const text = p.messages
-    .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
-    .join("\n\n");
+  const text = promptText(p);
   const re = /{{([^{}\n]+)}}/g,
     fields = new Map();
   for (const [, k] of text.matchAll(re))
@@ -398,12 +439,6 @@ function detail(p) {
   const preview = el("pre", text),
     status = el("p"),
     row = el("header");
-  async function done() {
-    db = await request("use", { id: p.id }).catch(() => {
-      status.textContent = "Prompt used. Usage count couldn’t sync.";
-      return db;
-    });
-  }
   el(
     "button",
     "Copy",
@@ -411,7 +446,7 @@ function detail(p) {
       status.textContent = "Copying…";
       await navigator.clipboard.writeText(result());
       status.textContent = "Copied";
-      await done();
+      await recordUse(p, status);
     },
     row,
   );
@@ -466,7 +501,7 @@ function detail(p) {
           "Focus a text field on a web page first, or use Copy.";
         return;
       }
-      await done();
+      await recordUse(p, status);
       if (status.textContent === "Inserting…") status.textContent = "Inserted";
     },
     row,

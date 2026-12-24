@@ -188,13 +188,16 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     pop.orderOut(nil)
     NSWorkspace.shared.open(URL(string: base+"library")!)
   }
-  func use(_ p: Prompt, _ text: String, _ paste: Bool) {
+  func copy(_ p: Prompt, _ text: String) {
     clipboard(text)
     var r = request("use")
     r.httpMethod = "POST"
     r.setValue("application/json", forHTTPHeaderField: "Content-Type")
     r.httpBody = try? JSONEncoder().encode(["id": p.id])
     URLSession.shared.dataTask(with: r).resume()
+  }
+  func use(_ p: Prompt, _ text: String, _ paste: Bool) {
+    copy(p, text)
     pop.orderOut(nil)
     guard let app = target else { return }
     app.activate()
@@ -213,6 +216,52 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
   }
 }
 let graphite = Color(red: 0.698, green: 0.604, blue: 1)
+struct PromptRow: View {
+  let prompt: Prompt
+  let open: () -> Void
+  let copy: () -> Void
+  @State private var hovered = false
+  @State private var copied = false
+  @FocusState private var focused: Bool
+
+  var body: some View {
+    HStack {
+      Button(action: open) {
+        VStack(alignment: .leading) {
+          HStack {
+            Text(prompt.title).fontWeight(.medium).lineLimit(1)
+            if prompt.favorite == true {
+              Image(systemName: "star.fill").font(.caption).foregroundStyle(graphite)
+            }
+          }
+          Text(prompt.text).lineLimit(1).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+      }.buttonStyle(.plain)
+      Button {
+        copy()
+        copied = true
+      } label: {
+        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+          .foregroundStyle(graphite)
+          .opacity(hovered || focused || copied ? 1 : 0)
+          .frame(width: 30, height: 30).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .focused($focused)
+      .accessibilityLabel("Copy " + prompt.title)
+      .help(copied ? "Copied" : "Copy prompt")
+      .task(id: copied) {
+        if copied {
+          try? await Task.sleep(for: .milliseconds(1500))
+          copied = false
+        }
+      }
+    }
+    .contentShape(Rectangle())
+    .onHover { hovered = $0 }
+  }
+}
+
 struct Panel: View {
   @ObservedObject var dock: Dock
   @State var search = ""
@@ -290,21 +339,7 @@ struct Panel: View {
           ScrollView {
             LazyVStack(alignment: .leading) {
               ForEach(results) { p in
-                HStack {
-                  Button {
-                    chosen = p
-                  } label: {
-                    VStack(alignment: .leading) {
-                      HStack {Text(p.title).fontWeight(.medium).lineLimit(1); if p.favorite == true {Image(systemName:"star.fill").font(.caption).foregroundStyle(graphite)}}
-                      Text(p.text).lineLimit(1).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                  }.buttonStyle(.plain)
-                  Button {
-                    if p.keys.isEmpty { dock.use(p, p.text, false) } else { chosen = p }
-                  } label: {
-                    Image(systemName: p.keys.isEmpty ? "doc.on.doc" : "curlybraces")
-                  }.help("Copy or fill variables")
-                }
+                PromptRow(prompt: p, open: { chosen = p }, copy: { dock.copy(p, p.text) })
                 Divider()
               }
             }

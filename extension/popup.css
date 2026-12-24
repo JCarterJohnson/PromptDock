@@ -134,14 +134,22 @@ section {
   border-top: 1px solid var(--line);
   margin-top: 15px;
 }
-section > button {
+.promptRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.promptRow:hover,
+.promptRow:focus-within {
+  background: #302d38;
+}
+.promptRow > button:first-child {
   display: block;
   width: 100%;
   padding: 12px 8px;
   text-align: left;
   background: none;
   color: inherit;
-  border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
   border-radius: 0;
 }
@@ -239,4 +247,23 @@ section h3 {
   font-size: 13px;
   color: var(--accent);
   margin: 16px 8px 4px;
+}
+
+.quickCopy {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  margin-right: 5px;
+  background: transparent;
+  flex: none;
+}
+.quickCopy:not(.copied) svg > path,
+.quickCopy.copied g {
+  display: none;
+}
+@media (hover: hover) {
+  .promptRow:not(:hover):not(:focus-within) .quickCopy:not(.copied) {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
