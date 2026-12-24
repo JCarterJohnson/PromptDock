@@ -8,7 +8,21 @@ let key,
 function el(tag, text, click, parent = main) {
   const x = document.createElement(tag);
   x.textContent = text;
-  if (click) x.onclick = click;
+  if (click)
+    x.onclick = async () => {
+      x.disabled = true;
+      try {
+        await click();
+      } catch {
+        const message = el(
+          "p",
+          "Couldn’t finish that action. Check the connection and try again.",
+        );
+        message.setAttribute("role", "alert");
+      } finally {
+        x.disabled = false;
+      }
+    };
   parent.append(x);
   return x;
 }
@@ -27,18 +41,23 @@ async function request(path, id) {
 }
 async function start() {
   main.replaceChildren();
+  const loading = el("p", "Syncing library…");
+  loading.setAttribute("role", "status");
   key = (await chrome.storage.local.get("key")).key;
   try {
     if (key) {
       db = await request("library");
       return list();
     }
-  } catch {}
-  el("h3", "Connect PromptDock").className = "brand";
-  el("button", "Open PromptDock ↗", () => chrome.tabs.create({ url: origin }));
+  } catch {
+    loading.textContent = "Check your connection or pairing key.";
+  }
+  if (!key) loading.remove();
+  el("h3", "Connect Cuebit").className = "brand";
+  el("button", "Open Cuebit ↗", () => chrome.tabs.create({ url: origin }));
   el(
     "p",
-    "In PromptDock Settings, choose Pair beside Chrome and paste the key here.",
+    "In Cuebit Settings, choose Pair beside Chrome and paste the key here.",
   );
   const field = el("input");
   field.type = "password";
@@ -46,6 +65,7 @@ async function start() {
   const status = el("p");
   el("button", "Connect", async () => {
     try {
+      status.textContent = "Connecting…";
       key = field.value.trim();
       db = await request("library");
       await chrome.storage.local.set({ key });
@@ -58,7 +78,7 @@ async function start() {
 function list() {
   main.replaceChildren();
   const row = el("header");
-  el("strong", "PromptDock", null, row).className = "brand";
+  el("strong", "Cuebit", null, row).className = "brand";
   el("button", "Library ↗", () => chrome.tabs.create({ url: origin }), row);
   el(
     "button",
@@ -152,12 +172,16 @@ function detail(p) {
     status = el("p"),
     row = el("header");
   async function done() {
-    db = await request("use", p.id);
+    db = await request("use", p.id).catch(() => {
+      status.textContent = "Prompt used. Usage count couldn’t sync.";
+      return db;
+    });
   }
   el(
     "button",
     "Copy",
     async () => {
+      status.textContent = "Copying…";
       await navigator.clipboard.writeText(result());
       status.textContent = "Copied";
       await done();
@@ -168,6 +192,7 @@ function detail(p) {
     "button",
     "Insert into page",
     async () => {
+      status.textContent = "Inserting…";
       let inserted = false;
       try {
         const [tab] = await chrome.tabs.query({

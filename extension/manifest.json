@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PromptDock",
+  "name": "Cuebit",
   "version": "1.1.0",
-  "description": "Find and insert prompts from your synced PromptDock library.",
+  "description": "Find and insert prompts from your synced Cuebit library.",
   "permissions": [
     "activeTab",
     "scripting",

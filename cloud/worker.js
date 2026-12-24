@@ -1,5 +1,5 @@
-import macZip from "../downloads/PromptDock-Mac.zip";
-import chromeZip from "../downloads/PromptDock-Chrome.zip";
+import macZip from "../downloads/Cuebit-Mac.zip";
+import chromeZip from "../downloads/Cuebit-Chrome.zip";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 const keys = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
@@ -42,7 +42,7 @@ async function login(r, env, sql) {
     claims = verified.payload;
   } catch {
     return fail(
-      "Google sign-in could not be verified. Return to PromptDock and retry.",
+      "Google sign-in could not be verified. Return to Cuebit and retry.",
       403,
     );
   }
@@ -109,10 +109,11 @@ async function sendInvitation(env, email) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "PromptDock <invites@promptdock.topoviz.org>",
+        from: "Cuebit <invites@promptdock.topoviz.org>",
         to: [email],
-        subject: "Your invitation to PromptDock",
-        text: "You’re invited to PromptDock, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://promptdock.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
+        subject: "Your invitation to Cuebit",
+        html: `<div style="background:#1e1e20;color:#eeeef0;font:16px/1.6 -apple-system,Arial,sans-serif;padding:36px 24px"><div style="max-width:490px;margin:auto"><strong style="font-size:21px;color:#b29aff">Cuebit</strong><h1 style="font-size:22px">Your invitation to Cuebit</h1><p>Save prompts in your private library and use them on the web, Mac, and Chrome.</p><p>Sign in with the Google account that received this invitation.</p><a href="https://promptdock.iamjohncarter.workers.dev/" style="display:inline-block;padding:10px 18px;background:#b29aff;color:#1e1e20;border-radius:6px;text-decoration:none;font-weight:600">Sign in to Cuebit</a><p>Find the Mac app and Chrome extension in Settings after signing in.</p><small style="color:#babac0">If you weren’t expecting this invitation, you can ignore it.</small></div></div>`,
+        text: "You’re invited to Cuebit, a private place to organize prompts and use them on the web, Mac and Chrome.\n\nSign in with the Google account that received this invitation:\nhttps://promptdock.iamjohncarter.workers.dev/\n\nAfter signing in, open Settings to download the Mac app or Chrome extension. If you weren’t expecting this invitation, you can ignore it.",
       }),
     });
     return response.ok && Boolean((await response.json()).id);
@@ -215,7 +216,7 @@ async function handle(r, env) {
   const web = kind === "web";
   // The cookie authenticates the user. The header only detects stale tabs.
   if (web && post && r.headers.get("X-PromptDock-Account") !== account)
-    return fail("Account changed. Reload PromptDock before continuing.", 409);
+    return fail("Account changed. Reload Cuebit before continuing.", 409);
   if (
     post &&
     (r.headers.get("Content-Type") !== "application/json" ||
@@ -232,7 +233,7 @@ async function handle(r, env) {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition":
-          'attachment; filename="PromptDock-' + device + '.zip"',
+          'attachment; filename="Cuebit-' + device + '.zip"',
       },
     });
   }
@@ -395,7 +396,7 @@ export default {
     } catch (e) {
       console.error(e.name);
       response = fail(
-        "PromptDock could not complete that request. Please try again.",
+        "Cuebit could not complete that request. Please try again.",
         500,
       );
     }

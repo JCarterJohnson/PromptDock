@@ -1,10 +1,10 @@
-# PromptDock
+# Cuebit
 
-[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
+[Open Cuebit](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the invited Google account. Public registration is closed. Access is by invitation. Each Google account has a private library. The web editor, Chrome extension and Apple silicon Mac app sync with the account that paired them. There is no local server to run. All clients need an internet connection.
 
 ## Invite someone
 
-As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Send invite**. PromptDock saves access and sends a Google sign-in link via Resend. If delivery is unconfirmed, the invitation remains valid. Choose **Resend** or **Copy invite**. A successful send means the provider accepted the email.
+As the owner, go to **Settings → Invitations**. Enter the exact email the person uses with Google and select **Send invite**. Cuebit saves access and sends a Google sign-in link via Resend. If delivery is unconfirmed, the invitation remains valid. Choose **Resend** or **Copy invite**. A successful send means the provider accepted the email.
 
 The recipient chooses **Continue with Google**. Only a verified matching email can claim a pending invitation. Case differences are ignored, but aliases are distinct. First sign-in consumes the invitation and binds the new private library to that Google account. Forwarding the site URL does not grant access. No additional Google Cloud test-user entry is needed for this basic sign-in flow.
 
@@ -18,8 +18,8 @@ Only the owner's signed-in web session can manage the list. The list shows email
 
 - **Website** — Create or edit prompts, choose an optional library, add tags or notes, and manage history. The Libraries page supports pinning, renaming, reordering and removing groups. Use Settings to import or export JSON. Backup files include private notes and history. Imports create private copies.
 - **Templates** — Type `{{topic}}` or select text and choose Variable. Fill the fields when using a prompt. Optimize copies a request to use with your own AI assistant.
-- **Mac** — Launch PromptDock from Applications and use the stacked layers menu icon or **Control + Option + P**. Choose a prompt, fill any variables and copy it. Press **Command + V** in the destination. Optional Accessibility permission enables a Paste button targeting the previous app. It uses the clipboard and never presses Return.
-- **Chrome** — Focus a text box and open PromptDock from Extensions or **Option + Shift + P**. Choose Insert into page or Copy. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
+- **Mac** — Launch Cuebit from Applications and use the quotation mark menu icon or **Control + Option + P**. Choose a prompt, fill any variables and copy it. Press **Command + V** in the destination. Optional Accessibility permission enables a Paste button targeting the previous app. It uses the clipboard and never presses Return.
+- **Chrome** — Focus a text box and open Cuebit from Extensions or **Option + Shift + P**. Choose Insert into page or Copy. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
 - **Sync** — The website refreshes when focused. Chrome fetches on open. The Mac fetches on open and offers Refresh in its menu. Both clients can read prompts and record usage. Editing and publishing require a Google web session.
 
 ## Publishing

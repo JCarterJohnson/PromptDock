@@ -15,7 +15,6 @@ import {
   Plus,
   Menu,
   Folder,
-  Zap,
   RefreshCw,
   Upload,
   X,
@@ -158,27 +157,20 @@ function Modal({ title, close, children }) {
 function Stats({ list }) {
   const n = list.filter((p) => p.uses.length).length;
   return (
-    <div className="stats">
-      {[
-        [Layers, "Total prompts", list.length],
-        [Zap, "Prompts used", n],
-        [
-          RefreshCw,
-          "Reuse rate",
-          (list.length ? Math.round((100 * n) / list.length) : 0) + "%",
-        ],
-      ].map(([I, s, v]) => (
-        <section key={s}>
-          <i>
-            <I />
-          </i>
-          <div>
-            {s}
-            <strong>{v}</strong>
-          </div>
-        </section>
-      ))}
-    </div>
+    <dl className="stats">
+      <div>
+        <dt>Total prompts</dt>
+        <dd>{list.length}</dd>
+      </div>
+      <div>
+        <dt>Prompts used</dt>
+        <dd>{n}</dd>
+      </div>
+      <div>
+        <dt>Reuse rate</dt>
+        <dd>{list.length ? Math.round((100 * n) / list.length) : 0}%</dd>
+      </div>
+    </dl>
   );
 }
 function Tabs({ items, value, set }) {
@@ -187,6 +179,7 @@ function Tabs({ items, value, set }) {
       {items.map((i) => (
         <button
           key={i}
+          aria-pressed={value === i}
           className={value === i ? "active" : ""}
           onClick={() => set(i)}
         >
@@ -211,7 +204,8 @@ function Finder({ q, setQ, children }) {
   );
 }
 function Reader({ p, use, extra }) {
-  const [values, set] = state({}),
+  const [copying, setCopying] = state(false),
+    [values, set] = state({}),
     [copied, mark] = state(false);
   const text = p.messages
     .map((m) => (p.messages.length > 1 ? m.role + ": " : "") + m.content)
@@ -240,14 +234,24 @@ function Reader({ p, use, extra }) {
         {extra}
         <button
           className="primary"
+          disabled={copying}
           onClick={async () => {
-            await navigator.clipboard.writeText(result);
-            mark(true);
-            use?.(p);
+            setCopying(true);
+            try {
+              await navigator.clipboard.writeText(result);
+              mark(true);
+              await use?.(p);
+            } catch {
+              alert(
+                "Couldn’t copy the prompt. Select the text and copy it manually.",
+              );
+            } finally {
+              setCopying(false);
+            }
           }}
         >
           <Copy />
-          {copied ? "Copied" : "Copy prompt"}
+          {copying ? "Copying…" : copied ? "Copied" : "Copy prompt"}
         </button>
       </footer>
     </>
@@ -255,7 +259,8 @@ function Reader({ p, use, extra }) {
 }
 function Editor({ add, p, meta, existing, save, close, remove, preview }) {
   const [d, set] = state(p),
-    [history, toggle] = state(false);
+    [history, toggle] = state(false),
+    [saving, setSaving] = state(false);
   const patch = (o) => set({ ...d, ...o });
   const change = (i, o) =>
     patch({
@@ -264,11 +269,16 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
   return (
     <Modal title={existing ? "Edit prompt" : "New prompt"} close={close}>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (d.title.trim() && d.messages.every((m) => m.content.trim()))
-            save(d);
-          else alert("Enter a title and a message.");
+          if (d.title.trim() && d.messages.every((m) => m.content.trim())) {
+            setSaving(true);
+            try {
+              await save(d);
+            } finally {
+              setSaving(false);
+            }
+          } else alert("Enter a title and a message.");
         }}
       >
         <div className="row">
@@ -483,7 +493,9 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button className="primary">Save prompt</button>
+          <button className="primary" disabled={saving}>
+            {saving ? "Saving…" : "Save prompt"}
+          </button>
         </footer>
       </form>
     </Modal>
@@ -648,9 +660,9 @@ function SignIn({ client }) {
         auto_select: false,
       });
       window.google.accounts.id.renderButton(ref.current, {
-        theme: "outline",
+        theme: "filled_black",
         size: "large",
-        shape: "pill",
+        shape: "rectangular",
         width: 260,
         text: "continue_with",
       });
@@ -661,8 +673,8 @@ function SignIn({ client }) {
   }, [client]);
   return (
     <main className="signin">
-      <img src="/promptdock.svg" alt="" />
-      <h1>PromptDock</h1>
+      <img src="/cuebit.svg" alt="" />
+      <h1>Cuebit</h1>
       <p>
         {new URLSearchParams(location.search).get("invite") === "required"
           ? "Access is by invitation. Choose the Google account that was invited or ask the owner for access."
@@ -703,8 +715,14 @@ function Invitations({ db }) {
       )
     )
       return;
-    wait(true);
-    notify("");
+    wait(action);
+    notify(
+      action === "resend"
+        ? "Resending invitation…"
+        : action === "invite"
+          ? ""
+          : "Updating access…",
+    );
     try {
       const result = await api(
         "invitations",
@@ -762,16 +780,16 @@ function Invitations({ db }) {
           required
           onChange={(e) => edit(e.target.value)}
         />
-        <button disabled={busy} className="primary">
+        <button disabled={!!busy} className="primary">
           <Plus />
-          Send invite
+          {busy === "invite" ? "Sending…" : "Send invite"}
         </button>
       </form>
       <p role="status">{notice}</p>
       {people.map((person) => {
         const { email, status } = person;
         const message =
-          "You’re invited to PromptDock. Open " +
+          "You’re invited to Cuebit. Open " +
           location.origin +
           "/ and sign in with " +
           email +
@@ -802,13 +820,13 @@ function Invitations({ db }) {
                   Copy invite
                 </button>
                 <button
-                  disabled={busy}
+                  disabled={!!busy}
                   onClick={() => change("resend", person)}
                 >
                   Resend
                 </button>
                 <button
-                  disabled={busy}
+                  disabled={!!busy}
                   onClick={() => change("cancel", person)}
                 >
                   Cancel invite
@@ -816,7 +834,7 @@ function Invitations({ db }) {
               </>
             ) : (
               <button
-                disabled={busy}
+                disabled={!!busy}
                 onClick={() =>
                   change(status === "member" ? "suspend" : "restore", person)
                 }
@@ -831,15 +849,19 @@ function Invitations({ db }) {
   );
 }
 function Devices({ db, refresh }) {
-  const [key, set] = state(null);
+  const [key, set] = state(null),
+    [connecting, connect] = state("");
   async function change(device, action) {
     if (action === "revoke" && !confirm("Disconnect " + device + "?")) return;
+    connect(device);
     try {
       const result = await api("device", { device, action }, db.account);
       if (result.secret) set({ device, secret: result.secret });
       await refresh();
     } catch (e) {
       alert(e.message);
+    } finally {
+      connect("");
     }
   }
   return (
@@ -859,20 +881,29 @@ function Devices({ db, refresh }) {
               · {on ? "Connected" : "Not connected"}
               <small>
                 {device === "Mac"
-                  ? "Apple silicon · macOS 14+. Unzip and move PromptDock to Applications. macOS may block this locally signed build because it isn’t notarized."
+                  ? "Apple silicon · macOS 14+. Unzip and move Cuebit to Applications. macOS may block this locally signed build because it isn’t notarized."
                   : "Unzip, open chrome://extensions, enable Developer mode, then choose Load unpacked and select the extension folder."}
               </small>
             </div>
             <a
               className="clientDownload"
               href={"/api/downloads/" + device}
-              download={"PromptDock-" + device + ".zip"}
+              download={"Cuebit-" + device + ".zip"}
             >
               <Download />
               Download ZIP
             </a>
-            <button onClick={() => change(device, on ? "revoke" : "connect")}>
-              {on ? "Disconnect" : "Pair"}
+            <button
+              disabled={!!connecting}
+              onClick={() => change(device, on ? "revoke" : "connect")}
+            >
+              {connecting === device
+                ? on
+                  ? "Disconnecting…"
+                  : "Pairing…"
+                : on
+                  ? "Disconnect"
+                  : "Pair"}
             </button>
           </article>
         );
@@ -927,16 +958,104 @@ function App() {
         {error} <button onClick={() => location.reload()}>Reload</button>
       </main>
     );
-  if (!db) return <main>Opening PromptDock…</main>;
+  if (!db)
+    return (
+      <main role="status" className="loading">
+        Opening Cuebit…
+        <div aria-hidden="true" />
+        <div aria-hidden="true" />
+        <div aria-hidden="true" />
+      </main>
+    );
   if (share)
     return (
       <main className="public">
+        <a className="brand" href="/">
+          <img width="32" alt="" src="/cuebit.svg" />
+          Cuebit
+        </a>
         <h1>{db.title}</h1>
         <Reader p={db} />
       </main>
     );
   if (db.login) return <SignIn client={db.client} />;
   return <Workspace key={db.account} db={db} setDB={setDB} />;
+}
+function PromptBrowser({
+  results,
+  name,
+  saveStar,
+  onEdit,
+  onCopy,
+  publish,
+  exportPage,
+}) {
+  const [selected, select] = state(null);
+  const current = results.find((p) => p.id === selected) || results[0];
+  if (!current) return null;
+  return (
+    <div className="browser">
+      <div className="cueList">
+        {results.map((p) => (
+          <button
+            key={p.id}
+            aria-pressed={p === current}
+            onClick={() => select(p.id)}
+          >
+            <span>{p.title}</span>
+            {p.favorite && <Star fill="currentColor" />}
+            <small>{p.messages[0].content}</small>
+          </button>
+        ))}
+      </div>
+      <section className="reading" key={current.id}>
+        <div className="row wrap tools">
+          <span className="row">
+            <Folder />
+            {name(current.lib) || "All prompts"}
+          </span>
+          <Button
+            icon={Star}
+            label="Favorite"
+            className={current.favorite ? "star" : ""}
+            onClick={() => saveStar(current)}
+          />
+          <button onClick={() => onEdit(current)}>
+            <Pencil />
+            Edit
+          </button>
+        </div>
+        <div className="paper">
+          <h2>{current.title}</h2>
+          <small>
+            {[
+              current.share && "Published",
+              ...[current.platform, current.model, ...current.tags].map(name),
+              date(current.updated),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+          <Reader
+            p={current}
+            use={onCopy}
+            extra={
+              current.share && (
+                <>
+                  <ShareLink url={publish(current)} />
+                  <Button
+                    icon={Share}
+                    label="Export published HTML"
+                    onClick={() => exportPage(current)}
+                  />
+                </>
+              )
+            }
+          />
+        </div>
+      </section>
+    </div>
+  );
 }
 function Workspace({ db, setDB }) {
   const [page, go] = state("Overview"),
@@ -947,7 +1066,8 @@ function Workspace({ db, setDB }) {
     [view, see] = state(),
     [filter, filterBy] = state(""),
     [fav, only] = state(false),
-    [category, choose] = state("");
+    [category, choose] = state(""),
+    [sync, syncing] = state("");
   const file = useRef();
   function navigate(x) {
     go(x);
@@ -966,6 +1086,7 @@ function Workspace({ db, setDB }) {
     name = (id) => names.find((x) => x.id === id)?.name;
   const create = () => setEdit(fresh(lib?.id || ""));
   async function commit(prompts, metadata = meta, path = "library", body) {
+    syncing(path === "use" ? "Syncing usage…" : "Saving…");
     try {
       const next = await api(
         path,
@@ -978,6 +1099,8 @@ function Workspace({ db, setDB }) {
       alert(e.message);
       setDB(await api());
       return false;
+    } finally {
+      syncing("");
     }
   }
   async function add(g) {
@@ -1053,6 +1176,7 @@ function Workspace({ db, setDB }) {
   const row = (x, I) => (
     <button
       key={x}
+      aria-current={page === x ? "page" : undefined}
       className={page === x ? "active" : ""}
       onClick={() => navigate(x)}
     >
@@ -1060,6 +1184,9 @@ function Workspace({ db, setDB }) {
       {(typeof I === "string" ? name(x)?.slice(I.length).trim() : name(x)) ?? x}
     </button>
   );
+  const saveStar = (p) =>
+    commit(list.map((x) => (x === p ? { ...p, favorite: !p.favorite } : x)));
+  const onCopy = (p) => commit(null, null, "use", { id: p.id });
   const recent = home && tab === "Recently used";
   const results = list
     .filter(
@@ -1093,7 +1220,7 @@ function Workspace({ db, setDB }) {
   function exportPage(p) {
     const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
     download(
-      '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:17px/1.6 system-ui;max-width:700px;margin:8vh auto;padding:24px;color-scheme:light dark;background:Canvas;color:CanvasText}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style><h1>' +
+      '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><style>body{font:17px/1.6 system-ui;max-width:700px;margin:8vh auto;padding:24px;color-scheme:dark;background:#2b2b2d;color:#ededf0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style><b style="color:#b29aff">Cuebit</b><h1>' +
         escape(p.title) +
         "</h1>" +
         p.messages
@@ -1125,8 +1252,8 @@ function Workspace({ db, setDB }) {
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
         <h2>
-          <img src="/promptdock.svg" alt="" />
-          PromptDock
+          <img src="/cuebit.svg" alt="" />
+          Cuebit
         </h2>
         {pages.slice(0, 4).map((x, i) => row(x, icons[i]))}
         <div className="row sub">
@@ -1148,6 +1275,9 @@ function Workspace({ db, setDB }) {
         <div className="sub">Manage</div>
         {pages.slice(4, 10).map((x, i) => row(x, icons[i + 4]))}
         <div className="spacer" />
+        <small role="status" className="sync">
+          {sync}
+        </small>
         {row("Settings", Settings)}
       </aside>
       <main>
@@ -1158,7 +1288,7 @@ function Workspace({ db, setDB }) {
             label="Navigation"
             onClick={() => show(true)}
           />
-          <h1>{home ? "Prompts" : lib?.name || page}</h1>
+          <h1>{home ? "Overview" : lib?.name || page}</h1>
           <button
             className="primary"
             onClick={group ? () => add(page) : create}
@@ -1199,9 +1329,7 @@ function Workspace({ db, setDB }) {
             <div className="row wrap">
               {importButton}
               <button
-                onClick={() =>
-                  download({ prompts: list, meta }, "PromptDock.json")
-                }
+                onClick={() => download({ prompts: list, meta }, "Cuebit.json")}
               >
                 <Download />
                 Export library
@@ -1285,18 +1413,26 @@ function Workspace({ db, setDB }) {
             )}
             {!results.length && (
               <div className="empty">
-                <Folder />
                 <h2>
                   {!list.length
-                    ? "Your library is empty"
+                    ? "No prompts yet"
                     : recent
                       ? "No recently used prompts"
                       : "No matching prompts"}
                 </h2>
                 {!list.length ? (
                   <>
-                    <p>Create a prompt or import a JSON file to get started.</p>
-                    {importButton}
+                    <p>
+                      Choose New prompt to write one, or start with a template
+                      or JSON file.
+                    </p>
+                    <div className="row wrap emptyActions">
+                      <button onClick={() => navigate("Templates")}>
+                        <Copy />
+                        Browse templates
+                      </button>
+                      {importButton}
+                    </div>
                   </>
                 ) : (
                   <button onClick={() => navigate("All prompts")}>
@@ -1305,7 +1441,19 @@ function Workspace({ db, setDB }) {
                 )}
               </div>
             )}
-            <div className="grid">
+            <PromptBrowser
+              key={page + tab}
+              {...{
+                results,
+                name,
+                saveStar,
+                onEdit: setEdit,
+                onCopy,
+                publish,
+                exportPage,
+              }}
+            />
+            <div className="grid compactPrompts">
               {results.map((p) => (
                 <article key={p.id}>
                   <div className="row">
@@ -1316,13 +1464,7 @@ function Workspace({ db, setDB }) {
                       icon={Star}
                       label="Favorite"
                       className={p.favorite ? "star" : ""}
-                      onClick={() =>
-                        commit(
-                          list.map((x) =>
-                            x === p ? { ...p, favorite: !p.favorite } : x,
-                          ),
-                        )
-                      }
+                      onClick={() => saveStar(p)}
                     />
                     <Button
                       icon={Eye}
@@ -1385,10 +1527,7 @@ function Workspace({ db, setDB }) {
       )}
       {view && (
         <Modal title={view.title || "Preview"} close={() => see(null)}>
-          <Reader
-            p={view}
-            use={edit ? null : (p) => commit(null, null, "use", { id: p.id })}
-          />
+          <Reader p={view} use={edit ? null : onCopy} />
         </Modal>
       )}
     </>

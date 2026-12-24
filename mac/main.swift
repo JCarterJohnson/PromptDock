@@ -64,7 +64,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     do {
       let fm = FileManager.default
       let dir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("PromptDock")
+        .appendingPathComponent("PromptDock") // Keep the installed pairing.
       try fm.createDirectory(
         at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
       credentials = dir.appendingPathComponent("cloud-key")
@@ -76,8 +76,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     }
     item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     item.button?.image = NSImage(
-      systemSymbolName: "square.3.layers.3d", accessibilityDescription: "PromptDock")
-    item.button?.toolTip = "PromptDock (⌃⌥P)"
+      systemSymbolName: "text.quote", accessibilityDescription: "Cuebit")
+    item.button?.toolTip = "Cuebit (⌃⌥P)"
     item.button?.target = self
     item.button?.action = #selector(toggle)
     pop.level = .popUpMenu
@@ -86,7 +86,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     pop.backgroundColor = .clear
     pop.hasShadow = true
     pop.isReleasedWhenClosed = false
-    pop.title = "PromptDock"
+    pop.title = "Cuebit"
+    pop.appearance = NSAppearance(named: .darkAqua)
     var event = EventTypeSpec(
       eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
     InstallEventHandler(
@@ -127,8 +128,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     let frame = NSRect(x: x, y: max(safe.minY, y), width: width, height: height)
     pop.contentViewController = NSHostingController(
       rootView: Panel(dock: self).frame(width: width, height: height).background(
-        .regularMaterial, in: RoundedRectangle(cornerRadius: 20)
-      ).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.separator)))
+        Color(red: 0.142, green: 0.142, blue: 0.15), in: RoundedRectangle(cornerRadius: 20)
+      ).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.separator)).tint(graphite).environment(\.colorScheme, .dark))
     pop.setFrame(frame, display: true)
     pop.makeKeyAndOrderFront(nil)
     refresh()
@@ -137,7 +138,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     items = []
     groups = []
     guard !key.isEmpty else {
-      status = "Pair this Mac in PromptDock Settings."
+      status = "Pair this Mac in Cuebit Settings."
       return
     }
     status = "Syncing…"
@@ -145,7 +146,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
       do {
         let (data, res) = try await URLSession.shared.data(for: request("library"))
         guard (res as? HTTPURLResponse)?.statusCode == 200 else {
-          status = "Pair this Mac again in PromptDock Settings."
+          status = "Pair this Mac again in Cuebit Settings."
           return
         }
         let db = try JSONDecoder().decode(Library.self, from: data)
@@ -162,6 +163,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
       status = "Copy the Mac key from Settings first."
       return
     }
+    status = "Connecting…"
     Task { @MainActor in
       do {
         var r = request("library")
@@ -210,6 +212,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     }
   }
 }
+let graphite = Color(red: 0.698, green: 0.604, blue: 1)
 struct Panel: View {
   @ObservedObject var dock: Dock
   @State var search = ""
@@ -221,13 +224,14 @@ struct Panel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Label("PromptDock", systemImage: "square.3.layers.3d").font(.headline)
+        Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
+        Text("Cuebit").font(.headline)
         Spacer()
         Button("Open library") { dock.open() }
         Menu {
           Button("Paste pairing key") { dock.pair() }
           Button("Refresh") { dock.refresh() }
-          Button("Quit PromptDock") { NSApp.terminate(nil) }
+          Button("Quit Cuebit") { NSApp.terminate(nil) }
         } label: {
           Image(systemName: "ellipsis.circle")
         }.menuStyle(.borderlessButton).fixedSize()
@@ -275,12 +279,11 @@ struct Panel: View {
           (!favorite || p.favorite == true) && (lib.isEmpty || lib == p.lib)
             && (search.isEmpty || (p.title + p.text).localizedCaseInsensitiveContains(search))
         }
-        if results.isEmpty {
+        if results.isEmpty || dock.status == "Connecting…" {
           Spacer()
           VStack(spacing: 10) {
-            Image(systemName: "folder.fill").font(.system(size: 44)).foregroundStyle(
-              Color.accentColor)
-            Text(dock.items.isEmpty ? dock.status : "No matches").foregroundStyle(.secondary)
+            if dock.status == "Syncing…" || dock.status == "Connecting…" { ProgressView().controlSize(.small) }
+            Text(dock.items.isEmpty || dock.status == "Connecting…" ? dock.status : "No matches").foregroundStyle(.secondary)
           }.frame(maxWidth: .infinity)
           Spacer()
         } else {
@@ -292,7 +295,7 @@ struct Panel: View {
                     chosen = p
                   } label: {
                     VStack(alignment: .leading) {
-                      Text(p.title).fontWeight(.medium).lineLimit(1)
+                      HStack {Text(p.title).fontWeight(.medium).lineLimit(1); if p.favorite == true {Image(systemName:"star.fill").font(.caption).foregroundStyle(graphite)}}
                       Text(p.text).lineLimit(1).foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                   }.buttonStyle(.plain)

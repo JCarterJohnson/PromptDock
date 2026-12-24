@@ -1,7 +1,10 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  background: #242426;
+  color: #ededf0;
+  accent-color: #b29aff;
   font:
-    14px -apple-system,
+    14px/1.45 -apple-system,
     system-ui;
 }
 body {
@@ -20,17 +23,17 @@ input,
 select {
   font: inherit;
   border: 0;
-  background: light-dark(#eff3fa, #33363c);
+  background: #323235;
   color: inherit;
   padding: 8px 10px;
-  border-radius: 9px;
+  border-radius: 6px;
 }
 button {
   cursor: pointer;
-  color: light-dark(#0063d1, #65aeff);
+  color: #c2afff;
 }
 button:hover {
-  background: #007aff22;
+  background: #403b4c;
 }
 input,
 section button {
@@ -40,7 +43,8 @@ section button {
   text-align: left;
 }
 section button {
-  font-weight: 600;
+  color: #eeeef0;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 small {
@@ -48,7 +52,7 @@ small {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  color: GrayText;
+  color: #b3b3ba;
   font-weight: 400;
   margin-top: 4px;
 }
@@ -71,11 +75,43 @@ section {
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 .brand::before {
   content: "";
   width: 24px;
   height: 24px;
   background: url("icons/48.png") center / contain no-repeat;
+}
+
+:focus-visible {
+  outline: 2px solid #b29aff;
+}
+.brand {
+  font-size: 16px;
+}
+pre {
+  line-height: 1.55;
+}
+section button:not(:hover) {
+  background: transparent;
+  border-bottom: 1px solid #39393d;
+}
+input {
+  background: #1e1e20;
+}
+select {
+  color: #dddde3;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 600;
+}
+p {
+  margin: 12px 0;
 }

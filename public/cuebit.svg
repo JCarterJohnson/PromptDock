@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Cuebit</title>
+<rect x="100" y="100" width="824" height="824" rx="196" fill="#27272a" stroke="#544e60" stroke-width="4"/>
+<path d="M680 322H474Q310 322 310 512T474 702H680" fill="none" stroke="#d9d9e0" stroke-width="116" stroke-linecap="round"/>
+<rect x="590" y="442" width="165" height="140" rx="38" fill="#b29aff"/>
+</svg>

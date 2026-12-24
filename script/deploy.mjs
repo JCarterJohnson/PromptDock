@@ -100,4 +100,4 @@ await send(worker + "/subdomain", "POST", {
   enabled: true,
   previews_enabled: false,
 });
-console.log("PromptDock deployed", result.deployment_id);
+console.log("Cuebit deployed", result.deployment_id);

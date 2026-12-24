@@ -1,5 +1,5 @@
 version = 1
-name = "PromptDock"
+name = "Cuebit"
 [setup]
 script = ""
 [[actions]]
