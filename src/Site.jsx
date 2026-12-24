@@ -241,6 +241,11 @@ export function Downloads() {
             then Paste pairing key from the menu bar panel. Requires Apple
             silicon and macOS 14 or later.
           </p>
+          <p>
+            Optional Desktop suggestions make the menu bar cube glow when your
+            draft matches a saved prompt in ChatGPT, Claude, Gemini or Perplexity.
+            Matching runs on your Mac and requires Accessibility access.
+          </p>
           <kbd>Control + Option + P</kbd>
         </section>
         <section>

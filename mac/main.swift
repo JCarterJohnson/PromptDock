@@ -60,6 +60,89 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
   @Published var items = [Prompt]()
   @Published var groups = [Group]()
   @Published var status = "Opening…"
+  let suggestions = DesktopSuggestions()
+  @Published var matches: [String] = []
+  @Published var enabled = UserDefaults.standard.bool(forKey: "desktopSuggestions")
+  private var pulse: Timer?
+  private var syncing = false
+
+  func mark(_ ids: [String]) {
+    guard ids != matches else { return }
+    matches = ids
+    pulse?.invalidate()
+    pulse = nil
+    guard let button = item.button else { return }
+    if ids.isEmpty {
+      button.image = NSImage(systemSymbolName: "text.quote", accessibilityDescription: "Cuebit")
+      button.toolTip = "Cuebit (⌃⌥P)"
+      return
+    }
+    let label = ids.count == 1 ? "1 matching prompt in Cuebit" : "\(ids.count) matching prompts in Cuebit"
+    button.toolTip = label + " (⌃⌥P)"
+    let symbol = NSImage(systemSymbolName: "cube.fill", accessibilityDescription: label)!
+    func glow(_ strength: CGFloat) {
+      let icon = NSImage(size: NSSize(width: 22, height: 22), flipped: false) { _ in
+        let tint = NSColor(red: 0.68 + 0.19 * strength, green: 0.52 + 0.24 * strength, blue: 1, alpha: 1)
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.systemPurple.withAlphaComponent(0.5 + 0.5 * strength)
+        shadow.shadowBlurRadius = 2 + 4 * strength
+        shadow.shadowOffset = .zero
+        NSGraphicsContext.saveGraphicsState()
+        shadow.set()
+        let side = 15 + 3 * strength
+        let rect = NSRect(x: 11-side/2, y: 11-side/2, width: side, height: side)
+        symbol.draw(in: rect)
+        NSGraphicsContext.restoreGraphicsState()
+        tint.setFill()
+        rect.fill(using: .sourceAtop)
+        return true
+      }
+      icon.accessibilityDescription = label
+      button.image = icon
+    }
+    glow(1)
+    guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+    let start = Date()
+    pulse = Timer.scheduledTimer(withTimeInterval: 1.0/24, repeats: true) { timer in
+      let elapsed = Date().timeIntervalSince(start)
+      if elapsed >= 4.2 { timer.invalidate(); glow(1); return }
+      glow(0.5 + 0.5 * cos(2 * .pi * elapsed / 1.4))
+    }
+  }
+
+  func requestAccessibility() {
+    let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+    _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
+  }
+
+  func desktopSettings() {
+    pop.orderOut(nil)
+    let alert = NSAlert()
+    alert.messageText = "Desktop prompt suggestions"
+    alert.informativeText = """
+      When you type in ChatGPT, Claude, Gemini or Perplexity, a purple cube pulses in the menu bar if a saved prompt matches. Open Cuebit to see suggestions first.
+
+      This requires macOS Accessibility access. Cuebit checks the focused chat editor in those apps. Some apps expose an unlabeled multiline field, so other editors in those apps may also match. Matching happens on this Mac. Cuebit never saves or sends your drafts. Only your library and prompt usage sync.
+
+      Turn suggestions off here at any time.
+      """
+    alert.addButton(withTitle: enabled ? "Turn Off" : "Turn On")
+    alert.addButton(withTitle: "Cancel")
+    if enabled && !AXIsProcessTrusted() { alert.addButton(withTitle: "Open Accessibility Settings") }
+    NSApp.activate(ignoringOtherApps: true)
+    let choice = alert.runModal()
+    if choice == .alertFirstButtonReturn {
+      enabled.toggle()
+      UserDefaults.standard.set(enabled, forKey: "desktopSuggestions")
+      suggestions.configure(self)
+    }
+    if choice == .alertFirstButtonReturn && enabled && !AXIsProcessTrusted() {
+      requestAccessibility()
+    } else if choice == .alertThirdButtonReturn {
+      NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+  }
+
   func applicationDidFinishLaunching(_ note: Notification) {
     do {
       let fm = FileManager.default
@@ -80,6 +163,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     item.button?.toolTip = "Cuebit (⌃⌥P)"
     item.button?.target = self
     item.button?.action = #selector(toggle)
+    suggestions.configure(self)
+    if enabled && !AXIsProcessTrusted() { requestAccessibility() }
     pop.level = .popUpMenu
     pop.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
     pop.isOpaque = false
@@ -135,25 +220,40 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     refresh()
   }
   func refresh() {
-    items = []
-    groups = []
+    guard !syncing else { return }
     guard !key.isEmpty else {
       status = "Pair this Mac in Cuebit Settings."
       return
     }
+    syncing = true
     status = "Syncing…"
     Task { @MainActor in
+      defer { syncing = false }
       do {
         let (data, res) = try await URLSession.shared.data(for: request("library"))
         guard (res as? HTTPURLResponse)?.statusCode == 200 else {
+          items = []
+          groups = []
+          suggestions.index([])
+          mark([])
           status = "Pair this Mac again in Cuebit Settings."
           return
         }
         let db = try JSONDecoder().decode(Library.self, from: data)
         items = db.prompts.sorted { ($0.uses.last ?? $0.updated) > ($1.uses.last ?? $1.updated) }
+        if enabled {
+          suggestions.index(items)
+          mark(matches.filter { id in items.contains { $0.id == id } })
+        }
         groups = db.meta?["Libraries"] ?? []
         status = "Your library is empty"
-      } catch { status = "Cannot sync. Check your connection." }
+      } catch {
+        items = []
+        groups = []
+        suggestions.index([])
+        mark([])
+        status = "Cannot sync. Check your connection."
+      }
     }
   }
   func pair() {
@@ -315,6 +415,14 @@ struct Panel: View {
           }
         }
       } else {
+        Button { dock.desktopSettings() } label: {
+          HStack {
+            Label("Desktop suggestions", systemImage: "cube")
+            Spacer()
+            Text(dock.enabled ? (AXIsProcessTrusted() ? "On" : "Needs access") : "Off")
+            Image(systemName: "chevron.right")
+          }.contentShape(Rectangle())
+        }.buttonStyle(.plain).font(.callout).foregroundStyle(dock.enabled ? graphite : Color.secondary)
         TextField("Search prompts", text: $search).textFieldStyle(.roundedBorder).focused($focus)
           .onAppear { focus = true }
         HStack {
@@ -328,6 +436,8 @@ struct Panel: View {
           (!favorite || p.favorite == true) && (lib.isEmpty || lib == p.lib)
             && (search.isEmpty || (p.title + p.text).localizedCaseInsensitiveContains(search))
         }
+        let suggested = search.isEmpty ? dock.matches.compactMap { id in results.first { $0.id == id } } : []
+        let ordered = suggested + results.filter { p in !suggested.contains { $0.id == p.id } }
         if results.isEmpty || dock.status == "Connecting…" {
           Spacer()
           VStack(spacing: 10) {
@@ -338,7 +448,15 @@ struct Panel: View {
         } else {
           ScrollView {
             LazyVStack(alignment: .leading) {
-              ForEach(results) { p in
+              ForEach(ordered) { p in
+              if p.id == suggested.first?.id {
+                Label("Suggested for this chat", systemImage: "cube.fill")
+                  .font(.caption.bold()).foregroundStyle(graphite)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+              } else if !suggested.isEmpty && p.id == ordered.dropFirst(suggested.count).first?.id {
+                Text("Other prompts").font(.caption.bold()).foregroundStyle(.secondary)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+              }
                 PromptRow(prompt: p, open: { chosen = p }, copy: { dock.copy(p, p.text) })
                 Divider()
               }

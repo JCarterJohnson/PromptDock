@@ -984,6 +984,12 @@ function Devices({ db, refresh }) {
                 Choose Pair next to Mac and copy the key. Open the Cuebit menu
                 bar panel and choose Paste pairing key from the menu.
               </p>
+              <p>
+                To get a glowing cube when a chat draft matches a prompt, open
+                Desktop suggestions in the Mac panel and choose Turn On. Allow
+                Cuebit under System Settings → Privacy &amp; Security → Accessibility.
+                Matching runs locally and is off by default.
+              </p>
             </>
           ) : (
             <>
