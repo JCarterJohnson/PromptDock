@@ -36,7 +36,7 @@ import "./style.css";
 import { Site, Cover, Downloads, Directory, Rating } from "./Site";
 import { categories } from "./categories";
 import { Globe, Info } from "lucide-react";
-const website = "https://cuebit.iamjohncarter.workers.dev";
+const website = "https://getcuebit.com";
 const uid = () => crypto.randomUUID(),
   now = () => Date.now();
 const groups = ["Libraries", "Platforms", "Providers & models", "Tags"];

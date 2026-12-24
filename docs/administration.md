@@ -32,7 +32,7 @@ The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, Swif
 
 Set CUEBIT_RESEND_API_KEY as an encrypted Worker secret using a sending-only key for cuebit.topoviz.org. The deploy script preserves secret bindings. Refresh the ZIPs in downloads from the app bundle and extension source before deploying client changes. Never include local pairing data.
 
-The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
+The current deployment uses Cloudflare Workers and D1. Spaceship holds the getcuebit.com registration. Cloudflare manages its DNS and DNSSEC. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 
 ## Account boundaries and registration
 
@@ -44,6 +44,6 @@ The live database has already been migrated, including cloud/migrate-invitations
 
 ## Website addresses
 
-The public Cuebit Worker forwards requests directly to the original promptdock Worker through its LIBRARY service binding. Both hostnames serve the same release and D1 database. Deploy the main app with the existing script. The cuebit entry point in cloud/entry.mjs only needs deployment when its routing changes. Keep workers.dev enabled for both Workers and leave preview URLs off.
+The canonical address is https://getcuebit.com. Bind getcuebit.com and www.getcuebit.com to the cuebit Worker. The www address redirects to the apex, preserving paths and query strings. The public Cuebit Worker forwards requests directly to the original promptdock Worker through its LIBRARY service binding. All hostnames serve the same release and D1 database. Deploy the main app with the existing script. The cuebit entry point in cloud/entry.mjs only needs deployment when its routing changes. Keep workers.dev enabled for both Workers and leave preview URLs off.
 
-Authorize both https://cuebit.iamjohncarter.workers.dev and https://promptdock.iamjohncarter.workers.dev on the same Google web client as JavaScript origins. Add each origin followed by /login as an authorized redirect URI. Browser sessions are independent on each host. Existing device keys and published links work on either host.
+Authorize https://getcuebit.com, https://cuebit.iamjohncarter.workers.dev and https://promptdock.iamjohncarter.workers.dev on the same Google web client as JavaScript origins. Add each origin followed by /login as an authorized redirect URI. Browser sessions are independent on each host. Existing device keys and published links work on either host.

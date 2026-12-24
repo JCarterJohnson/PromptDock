@@ -1,5 +1,5 @@
 const main = document.querySelector("main"),
-  origin = "https://cuebit.iamjohncarter.workers.dev";
+  origin = "https://getcuebit.com";
 let key,
   db,
   query = "",

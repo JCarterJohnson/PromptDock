@@ -9,7 +9,7 @@ async function bubbleAction(msg) {
   if (!key || !cube) return false;
   const use = msg.type === "cube:use";
   const res = await fetch(
-    "https://cuebit.iamjohncarter.workers.dev/api/" + (use ? "use" : "library"),
+    "https://getcuebit.com/api/" + (use ? "use" : "library"),
     {
       credentials: "omit",
       method: use ? "POST" : "GET",
@@ -44,7 +44,7 @@ async function sync() {
   const { indexedAt = 0 } = await chrome.storage.session.get("indexedAt");
   if (Date.now() - indexedAt < 60000) return true;
   const res = await fetch(
-    "https://cuebit.iamjohncarter.workers.dev/api/library",
+    "https://getcuebit.com/api/library",
     { headers: { Authorization: "Bearer " + key }, credentials: "omit" },
   );
   if (!res.ok) {

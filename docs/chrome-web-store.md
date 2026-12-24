@@ -10,7 +10,7 @@
 2. [Package the extension](https://developer.chrome.com/docs/webstore/prepare). From the repository root on Mac, run the commands below. The website ZIP is for manual installation and wraps everything in an extension folder. The store package needs manifest.json at the top level.
 3. Check the name, version and permissions in [manifest.json](../extension/manifest.json). For future updates, increase the manifest version before packaging. Use the existing store item for updates.
 4. Use the [store images](store/) with fictional content only. The three 1280 × 800 screenshots show the side panel, prompt preview and private editor. The small tile is 440 × 280 and the marquee is 1400 × 560. Use the [128 px cube](../extension/icons/128.png) as the store icon.
-5. The [privacy policy](https://cuebit.iamjohncarter.workers.dev/privacy) is public. It covers device pairing, draft matching, synced data, account controls and privacy requests.
+5. The [privacy policy](https://getcuebit.com/privacy) is public. It covers device pairing, draft matching, synced data, account controls and privacy requests.
 6. Reviewers have an isolated member library with eight sample prompts across Work, Writing and Research. The Chrome key is stored privately outside this repository. To revoke the reviewer's access, suspend the chrome-review@cuebit.invalid member in Settings. This label cannot receive email.
 
 ```sh
@@ -29,7 +29,7 @@ Start with a fresh output filename when the packaged files change. Check that th
 
 **Description**
 
-> Cuebit requires an invitation and a paired Cuebit account. You can explore the demo at https://cuebit.iamjohncarter.workers.dev/ before installing.
+> Cuebit requires an invitation and a paired Cuebit account. You can explore the demo at https://getcuebit.com/ before installing.
 >
 > Keep reusable prompts beside your chat. Search by title, narrow the list to a library or favorite, and copy a prompt or insert it into the active editor. Fill in variables for a specific task, or save a new private prompt without leaving the page.
 >

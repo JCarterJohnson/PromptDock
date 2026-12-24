@@ -4,13 +4,13 @@
 
 Save a prompt once, then find it on the web, in Chrome or Comet, or from your Mac menu bar.
 
-[Open Cuebit](https://cuebit.iamjohncarter.workers.dev/) · [My library](https://cuebit.iamjohncarter.workers.dev/library) · [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1) · [Community](https://cuebit.iamjohncarter.workers.dev/community) · [Privacy](https://cuebit.iamjohncarter.workers.dev/privacy)
+[Open Cuebit](https://getcuebit.com/) · [My library](https://getcuebit.com/library) · [Downloads & devices](https://getcuebit.com/library?devices=1) · [Community](https://getcuebit.com/community) · [Privacy](https://getcuebit.com/privacy)
 
-**Cuebit is invite-only.** Anyone can try the [homepage demo](https://cuebit.iamjohncarter.workers.dev/) or browse Community. To save prompts or download the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
+**Cuebit is invite-only.** Anyone can try the [homepage demo](https://getcuebit.com/) or browse Community. To save prompts or download the apps, ask the person who shared Cuebit to invite the email you use with Google. You don’t need a GitHub account.
 
 ## Save your first prompt
 
-1. Open [My library](https://cuebit.iamjohncarter.workers.dev/library) and sign in with the Google account that received your invitation.
+1. Open [My library](https://getcuebit.com/library) and sign in with the Google account that received your invitation.
 2. Choose **New prompt**. Give it a title like **Meeting summary** and paste the example below into the message field.
 3. Leave **Visibility** set to **Private** and select **Save prompt**.
 4. Open the prompt and fill in the notes field. Copy the result into your chat and review it before sending.
@@ -23,14 +23,14 @@ Your library starts empty. Create your own folders under **Libraries**, star fav
 
 ## Install Chrome or Comet
 
-[Installation overview](https://cuebit.iamjohncarter.workers.dev/downloads) · [Get the extension](https://cuebit.iamjohncarter.workers.dev/library?devices=1)
+[Installation overview](https://getcuebit.com/downloads) · [Get the extension](https://getcuebit.com/library?devices=1)
 
 Cuebit currently installs manually. Chrome 116 or newer and compatible Comet versions use the same extension.
 
 1. In **Downloads & devices**, choose **Download ZIP** beside your browser. Unzip it and keep the extracted folder somewhere permanent.
 2. Enter `chrome://extensions` in Chrome or `comet://extensions` in Comet. Turn on **Developer mode** and choose **Load unpacked**.
 3. Select the **extension** folder containing `manifest.json`. If you see the **icons** folder alongside that file, you're in the right place. Select the current folder.
-4. In [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1), select **Pair** beside that browser, then **Copy pairing key**. Keep this key private.
+4. In [Downloads & devices](https://getcuebit.com/library?devices=1), select **Pair** beside that browser, then **Copy pairing key**. Keep this key private.
 5. Open **Extensions → Cuebit**, paste the key, and choose **Connect**. Pin the purple cube for quicker access.
 6. Refresh any chat pages you already had open. Check that **Meeting summary** appears in the **Use** tab.
 
@@ -48,7 +48,7 @@ Cuebit currently installs manually. Chrome 116 or newer and compatible Comet ver
 
 Requires Apple silicon and macOS 14 or later. This build is locally signed and isn’t notarized. If macOS blocks it, you can keep using the web library.
 
-1. In [Downloads & devices](https://cuebit.iamjohncarter.workers.dev/library?devices=1), choose **Download ZIP** beside **Mac menu bar app**. Unzip it, move Cuebit to Applications and launch it.
+1. In [Downloads & devices](https://getcuebit.com/library?devices=1), choose **Download ZIP** beside **Mac menu bar app**. Unzip it, move Cuebit to Applications and launch it.
 2. On the website select **Pair** beside Mac, then **Copy pairing key**.
 3. Press **Control + Option + P** or click the menu bar cube. Choose **… → Paste pairing key**. Your prompts should appear.
 4. Hover over a prompt to quick-copy it, or open it to fill in variables. Press **Command + V** to paste. The optional Paste button requires Accessibility access.
