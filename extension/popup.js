@@ -1,5 +1,5 @@
 const main = document.querySelector("main"),
-  origin = "http://127.0.0.1:41737";
+  origin = "https://promptdock.iamjohncarter.workers.dev";
 let key,
   db,
   query = "",
@@ -22,7 +22,7 @@ async function request(path, id) {
     method: id ? "POST" : "GET",
     body: id ? JSON.stringify({ id }) : undefined,
   });
-  if (!r.ok) throw Error("Open PromptDock and check your pairing key.");
+  if (!r.ok) throw Error("Check your connection or pairing key.");
   return r.json();
 }
 async function start() {
@@ -35,9 +35,10 @@ async function start() {
     }
   } catch {}
   el("h3", "Connect PromptDock");
+  el("button", "Open PromptDock ↗", () => chrome.tabs.create({ url: origin }));
   el(
     "p",
-    "Open the Mac menu bar app, choose Copy pairing key, then paste it here.",
+    "In PromptDock Settings, choose Pair beside Chrome and paste the key here.",
   );
   const field = el("input");
   field.type = "password";
@@ -50,8 +51,7 @@ async function start() {
       await chrome.storage.local.set({ key });
       list();
     } catch {
-      status.textContent =
-        "Check your key and make sure PromptDock is running.";
+      status.textContent = "Check your key and connection.";
     }
   });
 }
@@ -59,13 +59,7 @@ function list() {
   main.replaceChildren();
   const row = el("header");
   el("strong", "PromptDock", null, row);
-  el(
-    "button",
-    "Library ↗",
-    () =>
-      chrome.tabs.create({ url: origin + "/#key=" + encodeURIComponent(key) }),
-    row,
-  );
+  el("button", "Library ↗", () => chrome.tabs.create({ url: origin }), row);
   el(
     "button",
     "Disconnect",

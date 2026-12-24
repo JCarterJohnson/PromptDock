@@ -1,39 +1,38 @@
 # PromptDock
 
-A local prompt manager for Apple silicon Macs running macOS 14 or newer. The dashboard, Chrome extension and menu bar share one library. No prompt quota, subscription, API key or domain is needed for local use.
+[Open PromptDock](https://promptdock.iamjohncarter.workers.dev/) and choose **Continue with Google** using the owner account. This is a single-owner private preview. The web editor, Chrome extension and Apple silicon Mac app use the same hosted library. There is no local server to run. All clients need an internet connection.
 
-## On this Mac
+## Everyday use
 
-1. Launch PromptDock from Applications. Look for the stacked layers icon in the menu bar. Keep it running while using the browser or extension.
-2. Click **Open library** or use **Library ↗** in Chrome. A connected browser can also open [the dashboard](http://127.0.0.1:41737/).
-3. Use **New prompt** and save it without a library, or select **New library…** in the editor. The plus beside Libraries and the Libraries management page also create libraries. Use the pin and arrow controls to adjust the sidebar. Removing a library keeps its prompts under All prompts.
-4. Select text and choose Variable or type `{{topic}}`. Choose **Use prompt** to fill it. Add messages to include multiple roles. The clock in Edit prompt lets you restore a prior version to the editor. Save to keep that change.
-5. In ChatGPT, Claude or another editor, press **Control + Option + P**. Search, select a prompt and copy it, then press **Command + V**. With macOS Accessibility access for PromptDock, an additional Paste button targets the previous app. It never presses Return. Paste replaces the clipboard contents. Accessibility is optional.
-6. In Chrome, focus the destination field, then use the extension or **Option + Shift + P**. Choose a prompt and Insert into page. Use Copy for restricted pages and unsupported editors. A shortcut already assigned to another extension can be changed in Chrome's extension shortcuts.
+- **Website** — Create or edit prompts, choose an optional library, add tags or notes, and manage history. The Libraries page supports pinning, renaming, reordering and removing groups. Use Settings to import or export JSON. Backup files include private notes and history. Imports create private copies.
+- **Templates** — Type `{{topic}}` or select text and choose Variable. Fill the fields when using a prompt. Optimize copies a request to use with your own AI assistant.
+- **Mac** — Launch PromptDock from Applications and use the stacked layers menu icon or **Control + Option + P**. Choose a prompt, fill any variables and copy it. Press **Command + V** in the destination. Optional Accessibility permission enables a Paste button targeting the previous app. It uses the clipboard and never presses Return.
+- **Chrome** — Focus a text box and open PromptDock from Extensions or **Option + Shift + P**. Choose Insert into page or Copy. Restricted pages and some editors require Copy. Chrome works when the Mac app is closed.
+- **Sync** — The website refreshes when focused. Chrome fetches on open. The Mac fetches on open and offers Refresh in its menu. Both clients can read prompts and record usage. Editing and publishing require a Google web session.
 
-**Optimize** copies an editing request for your own AI assistant. It does not call a paid service. The template gallery is a small original collection. Usage counts record copies and inserts. Reuse rate is the percentage of prompts used at least once in the selected period.
+## Publishing
 
-## Data and sharing
+Check **Publish a read-only link** and save. Open Published and choose **Copy public link**. Anyone holding that URL can view the current title and messages and fill variables without signing in. Check those fields for private material first. Notes, history, tags and usage stay private. There is no public directory. Uncheck the box and save to revoke the URL. Copies and exported HTML files already shared cannot be revoked.
 
-The local service listens on 127.0.0.1 port 41737. Data lives under `~/Library/Application Support/PromptDock/` in local.json after the first change. Keep the pairing file private. A paired browser stores the key for the local origin. Use only trusted profiles.
+## Pairing and installation
 
-Use Settings → Export library for a JSON backup including notes and history. Import accepts the export, an array of prompts or a single object with a title and content or messages. Imports add private copies. Backups are plain text. There is no automatic cloud sync.
+The installed clients are already paired. To replace a device, sign in to the website and go to Settings → Connected devices. Disconnect the previous pairing, select Pair, and copy the key. One key per client type is active at a time. Keys expire after a year. Signing out of the website ends that session only.
 
-Publish a read-only link in the editor to expose just the current title and messages to anyone with the link who can reach this installation. On a local Mac the link works on that Mac only. Uncheck the box and save to revoke it. Published → Export published HTML creates a separate shareable file. Copies already distributed cannot be revoked.
+- **Mac** — Unzip the locally signed app into Applications. It targets Apple silicon and macOS 14 or later. It is not Apple-notarized. In the menu bar panel use the ellipsis → Paste pairing key. The device key is stored in the current user's Application Support/PromptDock directory.
+- **Chrome** — Keep the unpacked extension directory in a permanent location. At chrome://extensions enable Developer mode and Load unpacked, then select the directory containing manifest.json. Paste the Chrome key into the extension and choose Connect. It uses chrome.storage.local. Use Disconnect to clear the local key and revoke it in website Settings.
 
-## Install from the archives
+## Build and deploy
 
-Unzip the Mac app and move it to Applications. It is locally signed for personal use, without Apple notarization. For Chrome, unzip the extension into a permanent directory, open chrome://extensions, enable Developer mode, choose Load unpacked and select the directory containing manifest.json. Choose **Copy pairing key** from the Mac panel’s ellipsis menu and paste into the extension once. The key grants library access.
+The source includes the React/Vite web app, a Cloudflare Worker, D1 schema, SwiftUI/AppKit app and a Manifest V3 extension. The dashboard URL is set in mac/main.swift and extension/popup.js. Neither distribution includes personal keys or the database.
 
-## Build
+1. Use Node 22.14+ with npm. Run `npm ci` and `npm run build`. Output goes to dist and build/worker.mjs.
+2. For a **fresh** installation only, create a Cloudflare D1 database and run cloud/schema.sql once. The deployed database is already initialized. Never initialize it again for a code update.
+3. In Google Auth Platform, use a Web client in Testing mode. Register the exact HTTPS origin and the same origin with /login as the redirect URI. Add only the owner as a tester. The Worker verifies Google ID tokens, checks the verified owner email, then pins the Google subject on first sign-in.
+4. For a redeploy, supply CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PROMPTDOCK_DB (database UUID), GOOGLE_CLIENT_ID and OWNER_EMAIL in the shell environment. The API token needs Workers Scripts edit access. Keep it out of source control. Run `npm run deploy` to update the promptdock Worker and its static assets. The script leaves the database intact. Pushing to GitHub alone does not deploy changes.
+5. On a Mac with Xcode, use `./script/build_and_run.sh --verify` to build and launch the menu app. Set PROMPTDOCK_BUILD to the desired parent folder. For the extension, reload its installed directory after changes.
 
-With Xcode, Node, npm and Go installed, run `./script/build_and_run.sh --verify`. This builds the React dashboard, embeds it in a Go server, compiles the SwiftUI/AppKit menu app and launches the bundle. The Codex Run action uses the same script. Use `PROMPTDOCK_BUILD="$HOME/Applications" ./script/build_and_run.sh --verify` to rebuild in your Applications folder. The extension is plain Manifest V3 JavaScript.
+The current deployment uses workers.dev and D1. No domain purchase or paid upgrade is required for this setup. Cloudflare usage and storage limits apply. There is no app-level prompt count limit.
 
-## Optional hosted web edition
+## Before opening registration
 
-This is a separate deployment with per-Google-account storage. It has not been deployed. The installed Mac and Chrome clients connect to the local service only. Use JSON export and import to move data between installations.
-
-Run `npm ci && npm run build && go build -o promptdock .`. On a separate host with persistent storage, place the binary behind an HTTPS reverse proxy pointing at 127.0.0.1 port 41737. Preserve the public Host header. Use an HTTPS origin supplied by a host or a custom domain.
-
-Configure a Google OAuth web client with the redirect URI `https://YOUR-HOST/callback`. Set PUBLIC_ORIGIN to the HTTPS origin without a trailing slash, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the web client credentials, and PROMPTDOCK_DATA to a private persistent directory outside the web root. Start the binary with those environment variables. Keep credentials out of Git. Sessions end on server restart. Use a restricted Google test audience for personal use. No hosting plan or public URL is bundled.
-
+This deployment has one library. Removing the email restriction would not isolate other users. Before inviting others, scope prompts, metadata, device tokens, sessions and usage to each account, test isolation, review privacy and consent requirements and plan for hosted quotas. Keep GitHub private and Google in Testing until that work is complete.

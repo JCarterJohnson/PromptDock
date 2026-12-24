@@ -35,7 +35,7 @@ struct Library: Decodable {
   let prompts: [Prompt]
   let meta: [String: [Group]]?
 }
-let base = "http://127.0.0.1:41737/"
+let base = "https://promptdock.iamjohncarter.workers.dev/"
 func clipboard(_ text: String) {
   let paste = NSPasteboard.general
   paste.clearContents()
@@ -52,7 +52,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
   let pop = QuickWindow(
     contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
     defer: false)
-  let server = Process()
+  var credentials: URL!
   var item: NSStatusItem!
   var target: NSRunningApplication?
   var key = ""
@@ -67,19 +67,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
         .appendingPathComponent("PromptDock")
       try fm.createDirectory(
         at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-      let file = dir.appendingPathComponent("pairing")
-      if fm.fileExists(atPath: file.path) {
-        key = try String(contentsOf: file, encoding: .utf8)
-      } else {
-        key = UUID().uuidString + UUID().uuidString
-        try key.write(to: file, atomically: true, encoding: .utf8)
-      }
-      server.executableURL = Bundle.main.executableURL!.deletingLastPathComponent()
-        .appendingPathComponent("PromptDockServer")
-      server.environment = [
-        "PROMPTDOCK_KEY": key, "PROMPTDOCK_DATA": dir.path, "HOME": NSHomeDirectory(),
-      ]
-      try server.run()
+      credentials = dir.appendingPathComponent("cloud-key")
+      key = (try? String(contentsOf: credentials, encoding: .utf8)) ?? ""
     } catch {
       NSAlert(error: error).runModal()
       NSApp.terminate(nil)
@@ -117,7 +106,7 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     open()
     return true
   }
-  func applicationWillTerminate(_ note: Notification) { if server.isRunning { server.terminate() } }
+
   @objc func toggle() {
     if pop.isVisible {
       pop.orderOut(nil)
@@ -142,17 +131,50 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
       ).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.separator)))
     pop.setFrame(frame, display: true)
     pop.makeKeyAndOrderFront(nil)
+    refresh()
+  }
+  func refresh() {
+    items = []
+    groups = []
+    guard !key.isEmpty else {
+      status = "Pair this Mac in PromptDock Settings."
+      return
+    }
+    status = "Syncing…"
     Task { @MainActor in
       do {
         let (data, res) = try await URLSession.shared.data(for: request("library"))
         guard (res as? HTTPURLResponse)?.statusCode == 200 else {
-          throw URLError(.cannotConnectToHost)
+          status = "Pair this Mac again in PromptDock Settings."
+          return
         }
         let db = try JSONDecoder().decode(Library.self, from: data)
         items = db.prompts.sorted { ($0.uses.last ?? $0.updated) > ($1.uses.last ?? $1.updated) }
         groups = db.meta?["Libraries"] ?? []
         status = "Your library is empty"
-      } catch { status = "Cannot load library. Reopen PromptDock." }
+      } catch { status = "Cannot sync. Check your connection." }
+    }
+  }
+  func pair() {
+    guard let token = NSPasteboard.general.string(forType: .string), token.count == 72,
+      token.allSatisfy({ $0.isHexDigit || $0 == "-" })
+    else {
+      status = "Copy the Mac key from Settings first."
+      return
+    }
+    Task { @MainActor in
+      do {
+        var r = request("library")
+        r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        let (_, res) = try await URLSession.shared.data(for: r)
+        guard (res as? HTTPURLResponse)?.statusCode == 200 else {
+          status = "Invalid pairing key."
+          return
+        }
+        try token.write(to: credentials, atomically: true, encoding: .utf8)
+        key = token
+        refresh()
+      } catch { status = "Pairing failed. Check your connection." }
     }
   }
   func request(_ path: String) -> URLRequest {
@@ -161,12 +183,8 @@ class Dock: NSObject, NSApplicationDelegate, ObservableObject {
     return r
   }
   func open() {
-    guard server.isRunning else {
-      status = "Library service unavailable"
-      return
-    }
     pop.orderOut(nil)
-    NSWorkspace.shared.open(URL(string: base + "#key=" + key)!)
+    NSWorkspace.shared.open(URL(string: base)!)
   }
   func use(_ p: Prompt, _ text: String, _ paste: Bool) {
     clipboard(text)
@@ -207,10 +225,8 @@ struct Panel: View {
         Spacer()
         Button("Open library") { dock.open() }
         Menu {
-          Button("Copy pairing key") {
-            clipboard(dock.key)
-            dock.pop.orderOut(nil)
-          }
+          Button("Paste pairing key") { dock.pair() }
+          Button("Refresh") { dock.refresh() }
           Button("Quit PromptDock") { NSApp.terminate(nil) }
         } label: {
           Image(systemName: "ellipsis.circle")

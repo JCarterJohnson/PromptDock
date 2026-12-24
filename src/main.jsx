@@ -103,16 +103,11 @@ const date = (t) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
-async function api(
-  path = "library",
-  body,
-  token = localStorage.getItem("pairing"),
-) {
+async function api(path = "library", body) {
   const r = await fetch("/api/" + path, {
     method: body ? "POST" : "GET",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -480,8 +475,8 @@ function Editor({ add, p, meta, existing, save, close, remove, preview }) {
           Publish a read-only link
         </label>
         <small>
-          Anyone with the link can read the title and messages. Local links work
-          only on this Mac.
+          Anyone with the link can read the title and messages. Uncheck this
+          option and save to revoke the public link.
         </small>
         <footer>
           <button type="button" onClick={close}>
@@ -617,6 +612,112 @@ function Analytics({ list }) {
     </>
   );
 }
+function ShareLink({ url }) {
+  const [copied, mark] = state(false);
+  return (
+    <button
+      onClick={async () => {
+        await navigator.clipboard.writeText(url);
+        mark(true);
+        setTimeout(() => mark(false), 2000);
+      }}
+    >
+      <Link />
+      {copied ? "Copied" : "Copy public link"}
+    </button>
+  );
+}
+function SignIn({ client }) {
+  const ref = useRef();
+  const [error, fail] = state(false);
+  effect(() => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.onload = () => {
+      window.google.accounts.id.initialize({
+        client_id: client,
+        ux_mode: "redirect",
+        login_uri: location.origin + "/login",
+        auto_select: false,
+      });
+      window.google.accounts.id.renderButton(ref.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        width: 260,
+        text: "continue_with",
+      });
+    };
+    script.onerror = () => fail(true);
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [client]);
+  return (
+    <main className="signin">
+      <Layers />
+      <h1>PromptDock</h1>
+      <p>Sign in to your private prompt library.</p>
+      <div ref={ref} />
+      {error && (
+        <button onClick={() => location.reload()}>Retry Google sign-in</button>
+      )}
+    </main>
+  );
+}
+function Devices({ db, refresh }) {
+  const [key, set] = state(null);
+  async function change(device, action) {
+    if (action === "revoke" && !confirm("Disconnect " + device + "?")) return;
+    try {
+      const result = await api("device", { device, action });
+      if (result.secret) set({ device, secret: result.secret });
+      await refresh();
+    } catch (e) {
+      alert(e.message);
+    }
+  }
+  return (
+    <>
+      <h3>Connected devices</h3>
+      <p>
+        Paired devices can read prompts and record usage. Only this website can
+        edit or publish them.
+      </p>
+      {["Mac", "Chrome"].map((device) => {
+        const on = db.devices.includes(device);
+        return (
+          <article className="row" key={device}>
+            <span style={{ flex: 1 }}>
+              {device} · {on ? "Connected" : "Not connected"}
+            </span>
+            <button onClick={() => change(device, on ? "revoke" : "connect")}>
+              {on ? "Disconnect" : "Pair"}
+            </button>
+          </article>
+        );
+      })}
+      {key && (
+        <Modal title={"Pair " + key.device} close={() => set(null)}>
+          <p>
+            Copy this private key now.{" "}
+            {key.device === "Mac"
+              ? "Open the menu bar panel and choose Paste pairing key in the menu."
+              : "Paste it into the Chrome extension and choose Connect."}
+          </p>
+          <input readOnly type="password" value={key.secret} />
+          <button
+            onClick={async () => {
+              await navigator.clipboard.writeText(key.secret);
+              set(null);
+            }}
+          >
+            Copy pairing key
+          </button>
+        </Modal>
+      )}
+    </>
+  );
+}
 function App() {
   const [db, setDB] = state(),
     [error, fail] = state(""),
@@ -639,16 +740,12 @@ function App() {
     show(false);
   }
   effect(() => {
-    const key = new URLSearchParams(location.hash.slice(1)).get("key");
-    if (key) localStorage.setItem("pairing", key);
-    if (key)
-      history.replaceState(null, "", location.pathname + location.search);
     async function load() {
       try {
         const data = await api(
           share ? "public?id=" + encodeURIComponent(share) : "library",
         );
-        setDB(data);
+        setDB((old) => (old?.rev > data.rev ? old : data));
         fail("");
       } catch (e) {
         fail(e.message);
@@ -672,21 +769,7 @@ function App() {
         <Reader p={db} />
       </main>
     );
-  if (db.login)
-    return (
-      <main className="empty">
-        <Layers />
-        <h2>PromptDock</h2>
-        {db.hosted ? (
-          <a href="/login">Continue with Google</a>
-        ) : (
-          <p>
-            Choose Open library from PromptDock in the Mac menu bar to connect
-            this browser.
-          </p>
-        )}
-      </main>
-    );
+  if (db.login) return <SignIn client={db.client} />;
   const list = db.prompts,
     meta = db.meta || initial,
     libs = meta.Libraries,
@@ -739,7 +822,8 @@ function App() {
     };
     if (await commit([next, ...list.filter((p) => p !== old)])) {
       setEdit(null);
-      if (home) setTab("Recently updated");
+      if (next.share && !old?.share) navigate("Published");
+      else if (home) setTab("Recently updated");
       else navigate(next.lib || "All prompts");
     }
   }
@@ -818,8 +902,7 @@ function App() {
       Import JSON
     </button>
   );
-  const publish = (p) =>
-    location.origin + "/?share=" + db.owner + "." + p.share;
+  const publish = (p) => location.origin + "/?share=" + p.share;
   function exportPage(p) {
     const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
     download(
@@ -941,30 +1024,17 @@ function App() {
               Import adds private copies. Exports include notes and version
               history.
             </p>
-            <h3>{db.hosted ? "Google account" : "On this Mac"}</h3>
-            {db.hosted ? (
-              <button
-                onClick={async () => {
-                  await api("logout", {});
-                  location.reload();
-                }}
-              >
-                Sign out
-              </button>
-            ) : (
-              <>
-                <p>
-                  Your library stays in Application Support → PromptDock. To
-                  connect Chrome, choose Copy pairing key from the menu bar app
-                  and paste it into the extension.
-                </p>
-                <p>
-                  Published links work on this Mac. Export a published page to
-                  share a standalone copy. Google sign-in and internet links
-                  require a hosted installation.
-                </p>
-              </>
-            )}
+            <h3>Google account</h3>
+            <p>{db.email}</p>
+            <button
+              onClick={async () => {
+                await api("logout", {});
+                location.reload();
+              }}
+            >
+              Sign out
+            </button>
+            <Devices db={db} refresh={async () => setDB(await api())} />
           </>
         ) : page === "Templates" ? (
           <>
@@ -1088,17 +1158,7 @@ function App() {
                   <footer>
                     {p.share && (
                       <>
-                        <Button
-                          icon={Link}
-                          label={
-                            db.hosted
-                              ? "Copy public link"
-                              : "Copy Mac-only link"
-                          }
-                          onClick={() =>
-                            navigator.clipboard.writeText(publish(p))
-                          }
-                        />
+                        <ShareLink url={publish(p)} />
                         <Button
                           icon={Share}
                           label="Export published HTML"
