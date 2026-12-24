@@ -340,8 +340,8 @@ export function Downloads() {
       <div className="intro">
         <h1>Use Cuebit in your apps.</h1>
         <p>
-          Sign in with your invited Google account to download and pair your
-          devices.
+          Pairing requires an invited Google account. Sign in to sync your
+          private library across devices.
         </p>
         <a className="cta" href="/library?devices=1">
           Open downloads in Settings <ArrowRight />
@@ -365,6 +365,9 @@ export function Downloads() {
         </section>
         <section>
           <h2>Chrome and Comet</h2>
+          <a href="https://github.com/JCarterJohnson/PromptDock/raw/refs/heads/main/downloads/Cuebit-Chrome.zip">
+            Download extension ZIP <ArrowRight />
+          </a>
           <p>
             Use the same extension in both browsers. Enable Developer mode at
             chrome://extensions or comet://extensions and choose Load unpacked.
