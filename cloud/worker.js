@@ -58,7 +58,7 @@ async function login(r, env, sql) {
   // Admission, invitation consumption and session creation share one transaction.
   const result = await env.DB.batch([
     sql(
-      "INSERT INTO accounts(google_sub,email,role) SELECT ?,?,'owner' WHERE ? AND NOT EXISTS (SELECT 1 FROM accounts)",
+      "INSERT INTO accounts(google_sub,email,role) SELECT ?,?,'owner' WHERE ? AND NOT EXISTS (SELECT 1 FROM accounts WHERE role='owner') ON CONFLICT(google_sub) DO NOTHING",
       claims.sub,
       email,
       Number(email === env.OWNER_EMAIL.toLowerCase()),
@@ -285,6 +285,21 @@ async function handle(r, env) {
     if (!web || session.role !== "owner")
       return fail("Only the owner can manage invitations.", 403);
     return invitations(r, env, sql);
+  }
+  if (post && web && path === "/api/delete-account") {
+    const confirmation = await r.json();
+    if (confirmation.email !== email) return fail("Enter your account email to confirm.");
+    await env.DB.batch([
+      sql("DELETE FROM community_ratings WHERE voter=? OR share IN (SELECT share FROM account_prompts WHERE account_id=? AND share IS NOT NULL)", account, account),
+      sql("DELETE FROM payments WHERE account_id=?", account),
+      sql("DELETE FROM patron_names WHERE account_id=?", account),
+      sql("DELETE FROM account_access WHERE account_id=?", account),
+      sql("DELETE FROM account_prompts WHERE account_id=?", account),
+      sql("DELETE FROM accounts WHERE id=?", account),
+    ]);
+    return Response.json({ deleted: true }, {
+      headers: { "Set-Cookie": sessionCookie("", 0) },
+    });
   }
   if (post && web && path === "/api/logout") {
     await sql(

@@ -774,3 +774,34 @@ button.promoGlow:hover,button.promoGlow:focus-visible {background:#493473;box-sh
     font-size: 13px;
   }
 }
+
+button.deleteAccount {
+  background: transparent;
+  color: #ff9399;
+  border: 1px solid #ff93994d;
+}
+button.deleteAccount:hover:not(:disabled) {
+  background: #ff767621;
+  border-color: #ff9399;
+}
+button.deleteAccount:disabled { opacity: .45; cursor: not-allowed; }
+.privacyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-size: var(--small);
+  color: var(--muted);
+}
+.privacyLinks :is(button, a) {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.privacyLinks :is(button, a):hover { color: var(--ink); }

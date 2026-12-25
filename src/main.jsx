@@ -200,7 +200,7 @@ function Finder({ q, setQ, children, className = "" }) {
       <Search />
       <input
         type="search"
-        placeholder="Search"
+        placeholder={className === "promptFinder" ? "Search prompts" : "Search"}
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
@@ -1220,7 +1220,57 @@ function PromptBrowser({
     </div>
   );
 }
+function DeleteAccount({ db, close }) {
+  const [confirming, confirmStep] = state(false);
+  const [email, setEmail] = state("");
+  const [busy, setBusy] = state(false);
+  const [error, setError] = state("");
+  const matchesEmail = email.trim().toLowerCase() === db.email;
+  async function remove() {
+    if (!matchesEmail || busy) return;
+    setBusy(true);
+    try {
+      const result = await api("delete-account", { email: email.trim().toLowerCase() }, db.account);
+      if (result.login) return location.reload();
+      if (!result.deleted) throw Error("Could not confirm account deletion.");
+      location.replace("/");
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal key={String(confirming)} title={confirming ? "Confirm permanent deletion" : "Delete Cuebit account?"}
+      close={busy ? () => {} : close}>
+      {confirming ? (
+        <>
+          <p>This cannot be undone. Your Google account stays active.</p>
+          <label>Type <strong>{db.email}</strong> to confirm
+            <input type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} />
+          </label>
+          {error && <p role="alert">{error}</p>}
+        </>
+      ) : (
+        <>
+          <p>You’ll lose your prompts, libraries, history, public posts, ratings and Patron status. Shared links and promotions will stop, and paired devices will disconnect.</p>
+          <p>Export your library first if you want a copy. Stripe keeps its own payment records.</p>
+        </>
+      )}
+      <footer>
+        <button disabled={busy} onClick={close}>Cancel</button>
+        {confirming ? (
+          <button className="deleteAccount" disabled={!matchesEmail || busy} onClick={remove}>
+            {busy ? "Deleting…" : "Permanently delete account"}
+          </button>
+        ) : (
+          <button className="deleteAccount" onClick={() => confirmStep(true)}>Continue to deletion</button>
+        )}
+      </footer>
+    </Modal>
+  );
+}
 function Workspace({ db, setDB }) {
+  const [deleting, setDeleting] = state(false);
   const [offer,open]=state(null);
   const [page, go] = state(
       new URLSearchParams(location.search).has("devices") || new URLSearchParams(location.search).has("receipt")
@@ -1438,7 +1488,7 @@ function Workspace({ db, setDB }) {
           e.target.value = "";
         }}
       />
-      <TipReminder {...{api,db,setDB,open}} paused={!!(edit||view||offer||drawer)}/>
+      <TipReminder {...{api,db,setDB,open}} paused={!!(edit||view||offer||drawer||deleting)}/>
       <SupportDialogs {...{api,Modal,db,setDB,offer,open}}/>
       {drawer && <div className="shade" onClick={() => show(false)} />}
       <aside className={drawer ? "shown" : ""}>
@@ -1530,8 +1580,24 @@ function Workspace({ db, setDB }) {
             </p>
             <h3>Google account</h3>
             <p>{db.email} {db.support?.patron && <Patron/>}</p>
-            <p>
-              <a href="/privacy">Privacy policy</a> ·{" "}
+            <div className="row wrap">
+              <button
+                onClick={async () => {
+                  await api("logout", {}, db.account);
+                  location.reload();
+                }}
+              >
+                Sign out
+              </button>
+              <button className="deleteAccount" onClick={() => setDeleting(true)}>
+                <Trash2 /> Delete account
+              </button>
+            </div>
+            {deleting && <DeleteAccount db={db} close={() => setDeleting(false)} />}
+            {db.owner && <Invitations db={db} />}
+            <Devices db={db} refresh={async () => setDB(await api())} />
+            <div className="privacyLinks">
+              <a href="/privacy">Privacy policy</a>
               <button onClick={async () => {
                 if (!confirm("Email the Cuebit owner your account address for a privacy follow-up?")) return;
                 try {
@@ -1542,17 +1608,7 @@ function Workspace({ db, setDB }) {
                   alert("Could not confirm your request. Email support@getcuebit.com.");
                 }
               }}>Contact Cuebit about privacy</button>
-            </p>
-            <button
-              onClick={async () => {
-                await api("logout", {}, db.account);
-                location.reload();
-              }}
-            >
-              Sign out
-            </button>
-            {db.owner && <Invitations db={db} />}
-            <Devices db={db} refresh={async () => setDB(await api())} />
+            </div>
           </>
         ) : page === "Templates" ? (
           <>
