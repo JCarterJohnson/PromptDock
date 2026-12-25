@@ -611,6 +611,7 @@ main {
     font-size: var(--small);
   }
   .tools {
+    justify-content: flex-end;
     padding: 16px 24px;
     border-bottom: 1px solid var(--line);
   }

@@ -1152,7 +1152,7 @@ function PromptBrowser({
               <span>{p.title}</span>
               {p.favorite && <Star fill="currentColor" />}
               <small>{p.messages[0].content}</small>
-              <small className="libraryLabel">{name(p.lib) || "Unfiled"}</small>
+              {name(p.lib) && <small className="libraryLabel">{name(p.lib)}</small>}
             </button>
             <PromptCopy
               quick
@@ -1165,10 +1165,12 @@ function PromptBrowser({
       </div>
       <section className="reading" key={current.id}>
         <div className="row wrap tools">
-          <span className="row">
-            <Folder />
-            {name(current.lib) || "Unfiled"}
-          </span>
+          {name(current.lib) && (
+            <span className="row">
+              <Folder />
+              {name(current.lib)}
+            </span>
+          )}
           <Button
             icon={Star}
             label="Favorite"
@@ -1742,7 +1744,7 @@ function Workspace({ db, setDB }) {
                     {p.messages[0].content}
                   </p>
                   <small>
-                    <span className="libraryLabel">{name(p.lib) || "Unfiled"}</span>
+                    {name(p.lib) && <span className="libraryLabel">{name(p.lib)}</span>}
                     {[p.platform, p.model, ...p.tags]
                       .map(name)
                       .filter(Boolean)
