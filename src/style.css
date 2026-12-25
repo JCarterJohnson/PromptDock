@@ -692,9 +692,28 @@ aside > button {
 .quickCopy:focus-visible {
   color: var(--ink);
 }
+.paper { container-type: inline-size; }
 .promptHeading {
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.promptHeading h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.promptHeading .promoActions { display: contents; }
+.promptHeading .promoHelp { order: 1; }
+.promptHeading .promoGlow {
+  font-size: 14px;
+  padding: 6px 11px;
+}
+.promptHeading .promoInfo { color: #efd296; }
+@container (max-width: 465px) {
+  .promptHeading:has(.promoActions) h2 { flex-basis: 100%; }
+  .promptHeading .quickCopy { margin-left: auto; }
 }
 .cueRow {
   position: relative;
@@ -743,8 +762,17 @@ aside > button {
 .tipBanner>svg {color:#c9afff; flex:none}
 .tipBanner button[aria-label],button.promoInfo {background:transparent;border:0;padding:5px;color:#c8bfdc}
 .tipBanner button[aria-label]:hover,button.promoInfo:hover {color:white;background:#ffffff12}
-button.promoGlow {background:#362754;color:#e7d9ff;border-color:#bc9bff;box-shadow:0 0 14px #a374ff52,inset 0 0 10px #ac83ff26}
-button.promoGlow:hover,button.promoGlow:focus-visible {background:#493473;box-shadow:0 0 17px #b99aff82}
+button.promoGlow {
+  background: #44341b;
+  color: #ffe39a;
+  border-color: #f6c454;
+  box-shadow: 0 0 14px #ffbf3640, inset 0 0 10px #ffd9781f;
+}
+button.promoGlow:hover, button.promoGlow:focus-visible {
+  background: #57401b;
+  color: #fff0be;
+  box-shadow: 0 0 18px #ffc44173, inset 0 0 9px #ffd97829;
+}
 .promoActions {max-width:100%;gap:5px;justify-content:flex-start}
 .promoHelp {flex-basis:100%;white-space:normal;line-height:1.5;text-align:left}
 @media(max-width:390px){.tipBanner>svg {display:none}.tipBanner{gap:5px;padding:7px;font-size:13px}}

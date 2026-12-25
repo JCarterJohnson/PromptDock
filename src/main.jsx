@@ -1185,6 +1185,7 @@ function PromptBrowser({
         <div className="paper">
           <div className="row promptHeading">
             <h2>{current.title}</h2>
+            {current.community && <Promote db={db} prompt={current} open={open} />}
             <PromptCopy quick p={current} use={onCopy} text={filled} />
           </div>
           <small>
@@ -1198,7 +1199,6 @@ function PromptBrowser({
               .filter(Boolean)
               .join(" · ")}
           </small>
-          {current.community && <Promote db={db} prompt={current} open={open} />}
           <Reader
             draft={[values, (values) => setDraft({ id: current.id, values })]}
 
