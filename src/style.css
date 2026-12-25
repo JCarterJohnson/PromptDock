@@ -747,3 +747,30 @@ button.promoGlow:hover,button.promoGlow:focus-visible {background:#493473;box-sh
 .promoActions {max-width:100%;gap:5px;justify-content:flex-start}
 .promoHelp {flex-basis:100%;white-space:normal;line-height:1.5;text-align:left}
 @media(max-width:390px){.tipBanner>svg {display:none}.tipBanner{gap:5px;padding:7px;font-size:13px}}
+
+.libraryLabel {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #b29aff17;
+  color: #d2bfff;
+  font-size: 12px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .promptFinder {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto auto;
+  }
+  .promptFinder > svg { display: none; }
+  .promptFinder input { grid-column: 1 / -1; }
+  .promptFinder select {
+    max-width: 100%;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}

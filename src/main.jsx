@@ -5,7 +5,6 @@ import React, { useState as state, useEffect as effect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Layers,
-  House,
   FileText,
   Star,
   Share,
@@ -50,7 +49,6 @@ const initial = {
   Tags: [],
 };
 const pages = [
-  "Overview",
   "All prompts",
   "Favorites",
   "Published",
@@ -60,7 +58,6 @@ const pages = [
   "Settings",
 ];
 const icons = [
-  House,
   FileText,
   Star,
   Share,
@@ -197,9 +194,9 @@ function Tabs({ items, value, set }) {
     </div>
   );
 }
-function Finder({ q, setQ, children }) {
+function Finder({ q, setQ, children, className = "" }) {
   return (
-    <div className="row finder">
+    <div className={`row finder ${className}`}>
       <Search />
       <input
         type="search"
@@ -1155,6 +1152,7 @@ function PromptBrowser({
               <span>{p.title}</span>
               {p.favorite && <Star fill="currentColor" />}
               <small>{p.messages[0].content}</small>
+              <small className="libraryLabel">{name(p.lib) || "Unfiled"}</small>
             </button>
             <PromptCopy
               quick
@@ -1169,7 +1167,7 @@ function PromptBrowser({
         <div className="row wrap tools">
           <span className="row">
             <Folder />
-            {name(current.lib) || "All prompts"}
+            {name(current.lib) || "Unfiled"}
           </span>
           <Button
             icon={Star}
@@ -1227,10 +1225,10 @@ function Workspace({ db, setDB }) {
   const [page, go] = state(
       new URLSearchParams(location.search).has("devices") || new URLSearchParams(location.search).has("receipt")
         ? "Settings"
-        : "Overview",
+        : "All prompts",
     ),
     [q, setQ] = state(""),
-    [tab, setTab] = state("Recently used"),
+    [sort, setSort] = state("Recently updated"),
     [drawer, show] = state(false),
     [edit, setEdit] = state(),
     [view, see] = state(),
@@ -1314,7 +1312,10 @@ function Workspace({ db, setDB }) {
       if (promote && next.community) open(saved.prompts.find(p => p.id === next.id));
       setEdit(null);
       if (next.share && !old?.share) navigate("Published");
-      else if (home) setTab("Recently updated");
+      else if (home) {
+        navigate("All prompts");
+        setSort("Recently updated");
+      }
       else navigate(next.lib || "All prompts");
     }
   }
@@ -1369,29 +1370,35 @@ function Workspace({ db, setDB }) {
   const saveStar = (p) =>
     commit(list.map((x) => (x === p ? { ...p, favorite: !p.favorite } : x)));
   const onCopy = (p) => commit(null, null, "use", { id: p.id });
-  const recent = home && tab === "Recently used";
+  const compare = {
+    "Recently updated": (a, b) => b.updated - a.updated,
+    "Recently used": (a, b) => (b.uses.at(-1) || 0) - (a.uses.at(-1) || 0),
+    "Newest first": (a, b) => b.created - a.created,
+    "Oldest first": (a, b) => a.created - b.created,
+    "Most used": (a, b) => b.uses.length - a.uses.length,
+    "Title A–Z": (a, b) => a.title.localeCompare(b.title),
+    Library: (a, b) => (name(a.lib) || "Unfiled").localeCompare(name(b.lib) || "Unfiled"),
+  };
   const results = list
     .filter(
       (p) =>
         (!lib || p.lib === page) &&
-        (!(fav || page === "Favorites" || (home && tab === "Favorites")) ||
+        (!(fav || page === "Favorites") ||
           p.favorite) &&
         (page !== "Published" || p.share) &&
-        (!recent || p.uses.length) &&
-        (!filter || [p.platform, p.model, ...p.tags].includes(filter)) &&
+        (!filter || [p.lib, p.platform, p.model, ...p.tags].includes(filter)) &&
         matches(
           [
             p.title,
             p.notes,
+            name(p.lib),
             ...p.messages.map((m) => m.content),
             ...p.tags.map(name),
           ].join(" "),
           q,
         ),
     )
-    .sort((a, b) =>
-      recent ? b.uses.at(-1) - a.uses.at(-1) : b.updated - a.updated,
-    );
+    .sort((a, b) => compare[sort](a, b) || b.updated - a.updated);
   const importButton = (
     <button onClick={() => file.current.click()}>
       <Upload />
@@ -1441,7 +1448,7 @@ function Workspace({ db, setDB }) {
             Cuebit
           </a>
         </h2>
-        {pages.slice(0, 4).map((x, i) => row(x, icons[i]))}
+        {pages.slice(0, 3).map((x, i) => row(x, icons[i]))}
         <a className="communityLink" href="/community">
           <Globe />
           Community
@@ -1463,7 +1470,7 @@ function Workspace({ db, setDB }) {
             ),
           )}
         <div className="sub">Manage</div>
-        {pages.slice(4, 10).map((x, i) => row(x, icons[i + 4]))}
+        {pages.slice(3, -1).map((x, i) => row(x, icons[i + 3]))}
         <div className="spacer" />
         <small role="status" className="sync">
           {sync}
@@ -1478,7 +1485,7 @@ function Workspace({ db, setDB }) {
             label="Navigation"
             onClick={() => show(true)}
           />
-          <h1>{home ? "Overview" : lib?.name || page}</h1>
+          <h1>{lib?.name || page}</h1>
           <button
             className="primary"
             onClick={group ? () => add(page) : create}
@@ -1491,16 +1498,7 @@ function Workspace({ db, setDB }) {
               : "New prompt"}
           </button>
         </header>
-        {home && (
-          <>
-            <Stats list={list} />
-            <Tabs
-              items={["Recently used", "Recently updated", "Favorites"]}
-              value={tab}
-              set={setTab}
-            />
-          </>
-        )}
+        {home && <Stats list={list} />}
         {group ? (
           <Manage
             {...{ q, setQ, meta, list }}
@@ -1584,45 +1582,44 @@ function Workspace({ db, setDB }) {
           </>
         ) : (
           <>
-            {!home && (
-              <Finder {...{ q, setQ }}>
-                <select
-                  aria-label="Filter"
-                  value={filter}
-                  onChange={(e) => filterBy(e.target.value)}
-                >
-                  <option value="">All filters</option>
-                  {groups.slice(1).map((g) => (
-                    <optgroup key={g} label={g}>
-                      {meta[g].map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-                <Button
-                  icon={Star}
-                  label="Favorites only"
-                  className={fav ? "star" : ""}
-                  onClick={() => only(!fav)}
-                />
-                <Button
-                  icon={RefreshCw}
-                  label="Clear filters"
-                  onClick={() => navigate(page)}
-                />
-              </Finder>
-            )}
+            <Finder className="promptFinder" {...{ q, setQ }}>
+              <select aria-label="Sort prompts" value={sort} onChange={(e) => setSort(e.target.value)}>
+                {Object.keys(compare).map((label) => <option key={label}>{label}</option>)}
+              </select>
+              <select
+                aria-label="Filter"
+                value={filter}
+                onChange={(e) => filterBy(e.target.value)}
+              >
+                <option value="">All filters</option>
+                {(lib ? groups.slice(1) : groups).map((g) => (
+                  <optgroup key={g} label={g}>
+                    {meta[g].map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <Button
+                icon={Star}
+                label="Favorites only"
+                className={fav ? "star" : ""}
+                onClick={() => only(!fav)}
+              />
+              <Button
+                icon={RefreshCw}
+                label="Clear filters"
+                onClick={() => navigate(page)}
+              />
+            </Finder>
             {!results.length && (
               <div className="empty">
                 <h2>
                   {!list.length
                     ? "No prompts yet"
-                    : recent
-                      ? "No recently used prompts"
-                      : "No matching prompts"}
+                    : "No matching prompts"}
                 </h2>
                 {!list.length ? (
                   <>
@@ -1646,7 +1643,7 @@ function Workspace({ db, setDB }) {
               </div>
             )}
             <PromptBrowser db={db} open={open}
-              key={page + tab}
+              key={page + sort}
               {...{
                 results,
                 name,
@@ -1683,13 +1680,14 @@ function Workspace({ db, setDB }) {
                       : p.share
                         ? "Link only · "
                         : ""}
-                    {date(recent ? p.uses.at(-1) : p.updated)}
+                    {date(p.updated)}
                   </small>
                   <p className="excerpt" onClick={() => setEdit(p)}>
                     {p.messages[0].content}
                   </p>
                   <small>
-                    {[p.lib, p.platform, p.model, ...p.tags]
+                    <span className="libraryLabel">{name(p.lib) || "Unfiled"}</span>
+                    {[p.platform, p.model, ...p.tags]
                       .map(name)
                       .filter(Boolean)
                       .join(" · ")}
