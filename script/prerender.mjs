@@ -37,8 +37,8 @@ const pages = [
   [
     "/",
     Cover,
-    "Cuebit – AI Prompt Manager for Mac, Chrome and Comet",
-    "Private AI prompt storage for your Mac menu bar and browser. Save templates, fill in variables and get local suggestions as you type. Try Cuebit without signing in.",
+    "Cuebit – Private AI Prompt Storage for Mac and Browser",
+    "Get Cuebit to save, search and reuse AI prompts in one private library on the web, Mac, Chrome and Comet. Try the interactive demo without signing in.",
   ],
   [
     "/prompt-library",
@@ -103,7 +103,17 @@ for (const [path, component, title, description, page] of pages) {
       ? {
           applicationCategory: "ProductivityApplication",
           operatingSystem: "macOS, Web, Chrome, Comet",
-          sameAs: "https://github.com/JCarterJohnson/PromptDock",
+          alternateName: "Get Cuebit",
+          sameAs: [
+            "https://github.com/JCarterJohnson/PromptDock",
+            "https://www.producthunt.com/products/cuebit",
+          ],
+          publisher: {
+            "@type": "Organization",
+            name: "Cuebit",
+            url: base + "/",
+            logo: base + "/cuebit-logo.png",
+          },
         }
       : {}),
   };
@@ -111,7 +121,7 @@ for (const [path, component, title, description, page] of pages) {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Cuebit",
-    alternateName: ["GetCuebit", "getcuebit.com"],
+    alternateName: ["Get Cuebit", "GetCuebit", "getcuebit.com"],
     url: base + "/",
   };
   writeFileSync(

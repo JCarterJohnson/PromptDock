@@ -110,14 +110,22 @@ export const guides = [
   },
   {
     path: "/prompt-storage",
-    title: "How to organize AI prompt storage",
+    title: "AI prompt storage for a searchable private library",
     description:
-      "Build a small private library that is easy to search. Name prompts by task, test revisions and separate reusable instructions from personal data.",
+      "Save a reusable prompt in Cuebit, find it by task or library, and test changes before you use it again. Try the research template below without signing in.",
     slug: "compare-research-sources",
     sections: [
       [
         "Start with three real tasks",
         "Look back at the instructions you typed twice this week. Give each a verb and an outcome, such as “Compare two studies” or “Extract deadlines from a call”. Put them in a library named for the project or area of work. Avoid a folder for every model if the same instructions work across tools.",
+      ],
+      [
+        "Turn a one-off request into a template",
+        "In All prompts, choose New prompt and name it “Compare two studies”. Write “Compare {{study_a}} and {{study_b}}. Check whether they measure the same outcome before comparing percentages.” Choose your Research library if you have one, leave Visibility set to Private and save. Fill in the two placeholders when you need the prompt.",
+      ],
+      [
+        "Find a prompt when you forget its title",
+        "Search for “percentages” to match the text inside the prompt. If you remember using it yesterday, sort by Recently used. If you just edited the instructions, use Recently updated. Both keep the rest of your library visible.",
       ],
       [
         "Save a test case with the task",

@@ -309,8 +309,8 @@ export function Cover() {
       <div className="intro">
         <h1>Keep your best prompts close.</h1>
         <p>
-          Cuebit is an AI prompt manager for the web, Mac, Chrome and Comet.
-          Save a prompt once and reuse it wherever you write.
+          Cuebit is a private AI prompt manager. Save, search and reuse your
+          prompts on the web, Mac, Chrome and Comet.
         </p>
         <div className="row">
           <a className="cta" href="/library">
@@ -332,11 +332,11 @@ export function Cover() {
         ))}
       </div>
       <section className="libraryEnd">
-        <h2>Your private library</h2>
+        <h2>Private prompt storage across your devices</h2>
         <p>
-          Organize prompts into libraries, fill in variables, and see which
-          prompts you use most. Sign in with Google to create your own private
-          library.
+          Save a template on the web, find it in your Mac menu bar, and
+          fill in the details from your browser. Sign in with Google to
+          create your private library.
         </p>
         <a href="/downloads">
           Get Cuebit for Mac, Chrome and Comet <ArrowRight />
@@ -355,7 +355,7 @@ export function Downloads() {
   return (
     <Site>
       <div className="intro">
-        <h1>Use Cuebit in your apps.</h1>
+        <h1>Get Cuebit for Mac, Chrome and Comet</h1>
         <p>Sign in with Google to sync your private library across devices.</p>
         <a className="cta" href="/library?devices=1">
           Open downloads in Settings <ArrowRight />

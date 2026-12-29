@@ -34,6 +34,7 @@ const mime = {
   svg: "image/svg+xml",
   mp4: "video/mp4",
   png: "image/png",
+  ico: "image/x-icon",
   jpg: "image/jpeg",
   xml: "application/xml",
   txt: "text/plain",
